@@ -1,9 +1,9 @@
 package io.github.johnniemattos.petshopcrm.cliente;
 
-import org.springframework.http.HttpStatus;
+import io.github.johnniemattos.petshopcrm.erro.ConflitoException;
+import io.github.johnniemattos.petshopcrm.erro.RecursoNaoEncontradoException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -21,6 +21,10 @@ public class ClienteService {
 
     @Transactional
     public ClienteResponse cadastrar(ClienteRequest dados) {
+        if (dados.cpf() != null && clienteRepository.existsByCpf(dados.cpf())) {
+            throw new ConflitoException("Já existe um cliente cadastrado com o CPF informado.");
+        }
+
         Cliente cliente = new Cliente(dados.nome(), dados.telefone());
         cliente.setCpf(dados.cpf());
         cliente.setEndereco(dados.endereco());
@@ -41,7 +45,6 @@ public class ClienteService {
     public ClienteResponse buscarPorId(Long id) {
         return clienteRepository.findById(id)
                 .map(ClienteResponse::de)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Cliente " + id + " não encontrado."));
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Cliente " + id + " não encontrado."));
     }
 }
