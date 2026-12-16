@@ -43,7 +43,7 @@ As tabelas são registradas em ordem de dependência: uma chave estrangeira só 
 
 - [x] 1. Cliente
 - [x] 2. Funcionário
-- [x] 3. Pet *(depende de Cliente)*
+- [x] | 3 | Cadastro de pet para cliente inativo | Permitido na versão atual, para não bloquear o atendimento (regra coberta por `PetServiceTest`). Revisar com o sistema em uso: definir se cliente inativo pode receber novos pets. | Em aberto |
 - [x] 4. Produto Referência
 - [x] 5. Promoção
 - [x] 6. Tabela associativa Produto Referência × Promoção *(depende de 4 e 5)*
