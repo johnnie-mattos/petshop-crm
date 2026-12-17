@@ -86,6 +86,29 @@ curl -i -X POST http://localhost:8080/clientes \
   -d '{"nome":"Cliente Teste","telefone":"(00) 00000-0001"}'
 ```
 
+### Pets
+
+| Método | Endereço | Descrição | Sucesso | Erros |
+|---|---|---|---|---|
+| `POST` | `/clientes/{clienteId}/pets` | Cadastra um pet para o cliente | `201 Created` + cabeçalho `Location` | `400` dados inválidos; `404` cliente inexistente |
+| `GET` | `/clientes/{clienteId}/pets` | Lista os pets do cliente, em ordem de cadastro | `200 OK` | `404` cliente inexistente |
+| `GET` | `/pets/{id}` | Consulta um pet | `200 OK` | `404` pet inexistente |
+
+Corpo do cadastro:
+
+```json
+{
+  "nome": "Pet Teste",
+  "especie": "cachorro",
+  "raca": "Sem raça definida",
+  "porte": "médio",
+  "dataDeNascimento": "2023-05-10",
+  "observacoes": "Data de nascimento aproximada"
+}
+```
+
+Nenhum campo é obrigatório; o corpo `{}` é aceito. `dataDeNascimento` segue o formato `AAAA-MM-DD` e não pode estar no futuro. O cadastro é permitido também para clientes inativos.
+
 ## Formato de erro
 
 Respostas de erro seguem o padrão RFC 9457 (Problem Details), com `Content-Type: application/problem+json`:
@@ -118,8 +141,8 @@ Mensagens de erro e logs não incluem dados pessoais (CPF, telefone, endereço).
 
 | Tipo | Classe | Banco |
 |---|---|---|
-| Unitário | `ClienteServiceTest` | Não utiliza (repositório substituído por mock) |
-| Integração | `ClienteControllerTest` | `petshop_crm_test`; cada teste é desfeito ao final (rollback) |
+| Unitário | `ClienteServiceTest`, `PetServiceTest` | Não utiliza (repositórios substituídos por mocks) |
+| Integração | `ClienteControllerTest`, `PetControllerTest` | `petshop_crm_test`; cada teste é desfeito ao final (rollback) |
 | Inicialização | `PetshopCrmApplicationTests` | `petshop_crm_test` |
 
 Os testes de integração exigem o banco `petshop_crm_test` criado e a variável `DB_PASSWORD` definida.
@@ -138,6 +161,7 @@ src/main/java/io/github/johnniemattos/petshopcrm/
 │   ├── ClienteController.java      endpoints HTTP
 │   ├── ClienteRequest.java         dados de entrada (validação)
 │   └── ClienteResponse.java        dados de saída
+├── pet/                            mesma estrutura (Pet, PetRepository, PetService...)
 └── erro/
     ├── TratadorDeErros.java        conversão de exceções em respostas HTTP
     ├── RecursoNaoEncontradoException.java
