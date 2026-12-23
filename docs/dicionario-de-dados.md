@@ -43,7 +43,7 @@ As tabelas são registradas em ordem de dependência: uma chave estrangeira só 
 
 - [x] 1. Cliente
 - [x] 2. Funcionário
-- [x] | 3 | Cadastro de pet para cliente inativo | Permitido na versão atual, para não bloquear o atendimento (regra coberta por `PetServiceTest`). Revisar com o sistema em uso: definir se cliente inativo pode receber novos pets. | Em aberto |
+- [x] 3. Pet *(depende de cliente)*
 - [x] 4. Produto Referência
 - [x] 5. Promoção
 - [x] 6. Tabela associativa Produto Referência × Promoção *(depende de 4 e 5)*
@@ -508,7 +508,7 @@ Regras que o banco não impõe e que a aplicação deve respeitar:
 |---|---|---|---|
 | 1 | Situação do cliente | `cliente` recebeu a coluna `ativo` (`BOOLEAN NOT NULL DEFAULT TRUE`), igual às demais entidades desativáveis. Clientes inativos não geram contatos automáticos. | Resolvida em 2026-11-01 |
 | 2 | Autenticação (login) | O roadmap prevê login no MVP, mas o modelo não possui credenciais de acesso. Definir se `funcionario` recebe colunas de acesso ou se será criada uma tabela de usuário (1:1 com funcionário), na etapa de API e segurança. | Em aberto |
-
+| 3 | Cadastro de pet para cliente inativo | Permitido na versão atual, para não bloquear o atendimento (regra coberta por `PetServiceTest`). Revisar com o sistema em uso: definir se cliente inativo pode receber novos pets. | Em aberto |
 ---
 
 ## Histórico de revisões
