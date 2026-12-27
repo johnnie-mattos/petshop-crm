@@ -176,4 +176,19 @@ class ContatoControllerTest {
         mockMvc.perform(get("/contatos/hoje"))
                 .andExpect(jsonPath("$.length()").value(0));
     }
+
+    @Test
+    void contatosDoClienteListaTodasAsSituacoesDoMaisRecente() throws Exception {
+        Cliente cliente = clienteComCompraHa(5, "Cliente Teste");
+        Contato antigo = new Contato(cliente, LocalDate.now().minusDays(10), "Antigo");
+        antigo.registrarExecucao(vendedor, StatusContato.realizado, null);
+        contatoRepository.save(antigo);
+        contatoRepository.save(new Contato(cliente, LocalDate.now(), "Recente"));
+
+        mockMvc.perform(get("/clientes/{clienteId}/contatos", cliente.getId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].motivo").value("Recente"))
+                .andExpect(jsonPath("$[1].status").value("realizado"));
+    }
 }

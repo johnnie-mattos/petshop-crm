@@ -19,6 +19,7 @@ import java.util.List;
  *   <li>{@code POST /contatos/geracao}: executa a geração automática de contatos.</li>
  *   <li>{@code POST /contatos/{id}/execucao}: registra o resultado de um contato.</li>
  *   <li>{@code POST /clientes/{clienteId}/contatos}: agenda um contato manualmente.</li>
+ *   <li>{@code GET /clientes/{clienteId}/contatos}: contatos do cliente, do mais recente para o mais antigo.</li>
  * </ul>
  */
 @RestController
@@ -51,5 +52,10 @@ public class ContatoController {
                                                    @RequestBody @Valid ContatoManualRequest dados) {
         ContatoResponse criado = contatoService.agendarManualmente(clienteId, dados);
         return ResponseEntity.created(URI.create("/contatos/" + criado.id())).body(criado);
+    }
+
+    @GetMapping("/clientes/{clienteId}/contatos")
+    public List<ContatoResponse> contatosDoCliente(@PathVariable Long clienteId) {
+        return contatoService.contatosDoCliente(clienteId);
     }
 }

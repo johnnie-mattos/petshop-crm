@@ -80,6 +80,17 @@ public class ContatoService {
                 .toList();
     }
 
+    /** Todos os contatos do cliente (qualquer situação), do mais recente para o mais antigo. */
+    @Transactional(readOnly = true)
+    public List<ContatoResponse> contatosDoCliente(Long clienteId) {
+        if (!clienteRepository.existsById(clienteId)) {
+            throw new RecursoNaoEncontradoException("Cliente " + clienteId + " não encontrado.");
+        }
+        return contatoRepository.findByClienteIdOrderByDataDoContatoDescIdDesc(clienteId).stream()
+                .map(ContatoResponse::de)
+                .toList();
+    }
+
     @Transactional
     public ContatoResponse registrarExecucao(Long contatoId, ExecucaoContatoRequest dados) {
         Contato contato = contatoRepository.findById(contatoId)

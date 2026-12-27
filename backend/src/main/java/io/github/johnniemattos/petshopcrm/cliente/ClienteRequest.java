@@ -5,7 +5,7 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 /**
- * Dados recebidos pela API para cadastrar um cliente.
+ * Dados recebidos pela API para cadastrar ou alterar um cliente.
  *
  * <p>As regras espelham docs/dicionario-de-dados.md, seção 1. A validação ocorre
  * antes do acesso ao banco e devolve mensagens legíveis ao usuário.

@@ -38,6 +38,8 @@ A senha não é registrada em nenhum arquivo do repositório. `application.prope
 | `src/main/resources/application.properties` | Conexão com `petshop_crm`, Flyway, Hibernate (`ddl-auto=validate`) |
 | `src/test/resources/application-test.properties` | Perfil `test`: substitui o banco por `petshop_crm_test` e desliga a geração diária de contatos |
 
+`petshop.cors.origens-permitidas` (padrão `http://localhost:5173`): endereços autorizados a chamar a API pelo navegador (CORS), separados por vírgula. O padrão corresponde ao servidor de desenvolvimento do frontend.
+
 `spring.jpa.hibernate.ddl-auto=validate`: o Hibernate não cria nem altera tabelas. Na inicialização, compara as entidades com as tabelas existentes e interrompe a aplicação em caso de divergência.
 
 ## Execução
@@ -61,10 +63,12 @@ Na inicialização, o Flyway aplica as migrações pendentes de `src/main/resour
 | Método | Endereço | Descrição | Sucesso | Erros |
 |---|---|---|---|---|
 | `POST` | `/clientes` | Cadastra um cliente | `201 Created` + cabeçalho `Location` | `400` dados inválidos; `409` CPF já cadastrado |
-| `GET` | `/clientes` | Lista os clientes | `200 OK` | — |
+| `GET` | `/clientes?busca=&incluirInativos=false` | Lista ou busca clientes, em ordem alfabética, com a data da última compra | `200 OK` | — |
 | `GET` | `/clientes/{id}` | Consulta um cliente | `200 OK` | `404` cliente inexistente |
+| `PUT` | `/clientes/{id}` | Altera os dados de um cliente (mesmo corpo do cadastro) | `200 OK` | `400` dados inválidos; `404` cliente inexistente; `409` CPF de outro cliente |
+| `PATCH` | `/clientes/{id}/situacao` | Desativa (`{"ativo": false}`) ou reativa (`{"ativo": true}`) um cliente | `200 OK` | `404` cliente inexistente |
 
-Corpo do cadastro:
+Corpo do cadastro e da alteração:
 
 ```json
 {
@@ -77,6 +81,15 @@ Corpo do cadastro:
 ```
 
 `nome` e `telefone` são obrigatórios. `cpf` é opcional; quando informado, contém exatamente 11 dígitos.
+
+Busca (`busca`), sem diferenciar maiúsculas e minúsculas:
+
+| Conteúdo da busca | Campos comparados |
+|---|---|
+| Contém letras (ex.: `ana`, `pipoca`) | Nome do cliente e nome dos pets |
+| Apenas números e símbolos (ex.: `98765`, `(51) 9876`) | Nome do cliente, nome dos pets, telefone (comparado só pelos dígitos) e CPF |
+
+Clientes inativos são omitidos, exceto com `incluirInativos=true`.
 
 Exemplo com `curl`:
 
@@ -148,6 +161,7 @@ Corpo do cadastro:
 | `POST` | `/compras` | Registra uma compra com seus itens | `201 Created` + cabeçalho `Location` | `400` dados inválidos ou regra violada; `404` cliente, vendedor ou produto inexistente; `409` código externo já registrado |
 | `GET` | `/compras/{id}` | Consulta uma compra com seus itens | `200 OK` | `404` compra inexistente |
 | `GET` | `/clientes/{clienteId}/compras` | Histórico de compras do cliente, da mais recente para a mais antiga | `200 OK` | `404` cliente inexistente |
+| `GET` | `/clientes/{clienteId}/produtos-frequentes?limite=3` | Produtos que o cliente costuma levar: ordenados pelo número de compras em que aparecem; `limite` de 1 a 10 (padrão 3) | `200 OK` | `404` cliente inexistente |
 
 Corpo do registro:
 
@@ -189,6 +203,7 @@ A compra e os itens são gravados na mesma transação: qualquer erro desfaz o r
 | `POST` | `/contatos/geracao` | Executa a geração automática de contatos e devolve a quantidade criada | `200 OK` | — |
 | `POST` | `/contatos/{id}/execucao` | Registra o resultado de um contato | `200 OK` | `400` resultado inválido; `404` contato ou funcionário inexistente; `409` contato já executado |
 | `POST` | `/clientes/{clienteId}/contatos` | Agenda um contato manualmente | `201 Created` | `400` data no passado; `404` cliente inexistente |
+| `GET` | `/clientes/{clienteId}/contatos` | Contatos do cliente, em qualquer situação, do mais recente para o mais antigo | `200 OK` | `404` cliente inexistente |
 
 Corpo da execução: `{"funcionarioId": 1, "resultado": "realizado", "observacoes": "Texto livre"}`. `resultado`: `realizado`, `nao_atendeu` ou `cancelado`. O sistema preenche `funcionarioId`, `realizadoEm` e `status`.
 
@@ -245,7 +260,7 @@ Mensagens de erro e logs não incluem dados pessoais (CPF, telefone, endereço).
 | Tipo | Classe | Banco |
 |---|---|---|
 | Unitário | `ClienteServiceTest`, `PetServiceTest`, `FuncionarioServiceTest`, `ProdutoServiceTest`, `CompraServiceTest`, `ContatoServiceTest` | Não utiliza (repositórios substituídos por mocks) |
-| Integração | `ClienteControllerTest`, `PetControllerTest`, `FuncionarioControllerTest`, `ProdutoControllerTest`, `CompraControllerTest`, `ContatoControllerTest` | `petshop_crm_test`; cada teste é desfeito ao final (rollback) |
+| Integração | `ClienteControllerTest`, `PetControllerTest`, `FuncionarioControllerTest`, `ProdutoControllerTest`, `CompraControllerTest`, `ContatoControllerTest`, `CorsConfigTest` | `petshop_crm_test`; cada teste é desfeito ao final (rollback) |
 | Inicialização | `PetshopCrmApplicationTests` | `petshop_crm_test` |
 
 Os testes de integração exigem o banco `petshop_crm_test` criado e a variável `DB_PASSWORD` definida.
@@ -263,12 +278,15 @@ src/main/java/io/github/johnniemattos/petshopcrm/
 │   ├── ClienteService.java         regras de negócio
 │   ├── ClienteController.java      endpoints HTTP
 │   ├── ClienteRequest.java         dados de entrada (validação)
-│   └── ClienteResponse.java        dados de saída
+│   ├── ClienteResponse.java        dados de saída
+│   ├── ClienteResumoResponse.java  linha da lista (com última compra)
+│   └── SituacaoClienteRequest.java desativação e reativação
 ├── pet/                            mesma estrutura (Pet, PetRepository, PetService...)
 ├── funcionario/                    mesma estrutura
 ├── produto/                        mesma estrutura (ProdutoReferencia, ...)
 ├── compra/                         Compra e ItemDaCompra (entidades, DTOs, serviço, controller)
 ├── contato/                        Contato, geração automática e agendamento diário
+├── config/                         configurações transversais (CORS)
 └── erro/
     ├── TratadorDeErros.java        conversão de exceções em respostas HTTP
     ├── RecursoNaoEncontradoException.java

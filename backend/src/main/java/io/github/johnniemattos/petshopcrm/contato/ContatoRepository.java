@@ -23,6 +23,9 @@ public interface ContatoRepository extends JpaRepository<Contato, Long> {
     /** Indica se o cliente tem contato com data posterior à informada (qualquer status). */
     boolean existsByClienteIdAndDataDoContatoAfter(Long clienteId, LocalDate data);
 
+    /** Todos os contatos de um cliente, do mais recente para o mais antigo. */
+    List<Contato> findByClienteIdOrderByDataDoContatoDescIdDesc(Long clienteId);
+
     List<Contato> findByClienteIdAndStatusAndMotivo(Long clienteId, StatusContato status, String motivo);
 
     /**
