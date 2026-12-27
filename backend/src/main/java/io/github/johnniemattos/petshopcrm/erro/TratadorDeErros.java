@@ -52,6 +52,14 @@ public class TratadorDeErros {
         return problema;
     }
 
+    /** 400: regra de negócio verificada no serviço (ex.: desconto maior que o valor do item). */
+    @ExceptionHandler(RequisicaoInvalidaException.class)
+    public ProblemDetail tratarRequisicaoInvalida(RequisicaoInvalidaException ex) {
+        ProblemDetail problema = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
+        problema.setTitle("Requisição inválida");
+        return problema;
+    }
+
     /** 404: recurso inexistente. */
     @ExceptionHandler(RecursoNaoEncontradoException.class)
     public ProblemDetail tratarNaoEncontrado(RecursoNaoEncontradoException ex) {
