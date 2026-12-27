@@ -47,3 +47,74 @@ export interface ProblemaApi {
   detail?: string;
   erros?: { campo: string; mensagem: string }[];
 }
+
+export interface ClienteResumo {
+  id: number;
+  nome: string;
+  telefone: string;
+  cpf: string | null;
+  ativo: boolean;
+  ultimaCompra: string | null;
+}
+
+export interface Cliente {
+  id: number;
+  nome: string;
+  telefone: string;
+  cpf: string | null;
+  endereco: string | null;
+  observacoes: string | null;
+  dataDeCadastro: string;
+  ativo: boolean;
+}
+
+/** Corpo de cadastro e alteração de cliente. */
+export interface DadosCliente {
+  nome: string;
+  telefone: string;
+  cpf: string | null;
+  endereco: string | null;
+  observacoes: string | null;
+}
+
+export interface Pet {
+  id: number;
+  clienteId: number;
+  nome: string | null;
+  especie: string | null;
+  raca: string | null;
+  porte: string | null;
+  dataDeNascimento: string | null; // AAAA-MM-DD
+  observacoes: string | null;
+  ativo: boolean;
+}
+
+export type DadosPet = Omit<Pet, 'id' | 'clienteId' | 'ativo'>;
+
+export interface ItemDaCompra {
+  id: number;
+  produtoId: number;
+  produtoNome: string;
+  quantidade: number;
+  valorUnitario: number | null; // opcional: dados importados podem não ter preço
+  desconto: number;
+  subtotal: number | null;
+}
+
+export interface Compra {
+  id: number;
+  clienteId: number;
+  funcionarioId: number;
+  dataDaCompra: string;
+  valorTotal: number | null;
+  formaDePagamento: string | null;
+  codigoExterno: string | null;
+  atualizadoEm: string;
+  itens: ItemDaCompra[];
+}
+
+export interface DadosAgendamento {
+  dataDoContato: string | null;
+  motivo: string | null;
+  observacoes: string | null;
+}

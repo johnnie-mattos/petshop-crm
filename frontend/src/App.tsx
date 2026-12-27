@@ -4,8 +4,10 @@ import { Link, Route, Routes, useLocation } from 'react-router';
 import { Logotipo } from './componentes/Logotipo';
 import { SeletorAtendente } from './componentes/SeletorAtendente';
 import classes from './estilos/layout.module.css';
+import { Clientes } from './paginas/Clientes';
 import { ContatosDoDia } from './paginas/ContatosDoDia';
 import { EmConstrucao } from './paginas/EmConstrucao';
+import { FichaCliente } from './paginas/FichaCliente';
 
 const MENU = [
   { caminho: '/', rotulo: 'Contatos do dia', icone: IconPhoneCall },
@@ -74,7 +76,8 @@ export function App() {
       <AppShell.Main className={classes.principal}>
         <Routes>
           <Route path="/" element={<ContatosDoDia />} />
-          <Route path="/clientes" element={<EmConstrucao titulo="Clientes" icone={IconUsers} />} />
+          <Route path="/clientes" element={<Clientes />} />
+          <Route path="/clientes/:id" element={<FichaCliente />} />
           <Route path="/compras/nova" element={<EmConstrucao titulo="Registrar compra" icone={IconShoppingCart} />} />
           <Route path="/produtos" element={<EmConstrucao titulo="Produtos" icone={IconBox} />} />
           <Route path="/funcionarios" element={<EmConstrucao titulo="Funcionários" icone={IconUserCog} />} />

@@ -53,3 +53,9 @@ export const post = <T>(caminho: string, dados?: unknown) =>
     method: 'POST',
     body: dados === undefined ? undefined : JSON.stringify(dados),
   });
+
+export const put = <T>(caminho: string, dados: unknown) =>
+  requisicao<T>(caminho, { method: 'PUT', body: JSON.stringify(dados) });
+
+export const patch = <T>(caminho: string, dados: unknown) =>
+  requisicao<T>(caminho, { method: 'PATCH', body: JSON.stringify(dados) });

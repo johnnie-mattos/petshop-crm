@@ -35,3 +35,32 @@ export function linkWhatsApp(telefone: string): string | null {
   const comPais = digitos.startsWith('55') && digitos.length >= 12 ? digitos : `55${digitos}`;
   return `https://wa.me/${comPais}`;
 }
+
+/** Valor monetário em reais: 1234.5 → "R$ 1.234,50". */
+export function formatarMoeda(valor: number): string {
+  return valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+}
+
+/** Instante ISO → "20/11/2026 17:32", no horário local. */
+export function formatarDataHora(instante: string): string {
+  return new Date(instante).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+}
+
+/** "00000000001" → "000.000.000-01". */
+export function formatarCpf(cpf: string): string {
+  return cpf.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4');
+}
+
+/** Data de hoje no formato AAAA-MM-DD (horário local). */
+export function hojeIso(): string {
+  const hoje = new Date();
+  const mes = String(hoje.getMonth() + 1).padStart(2, '0');
+  const dia = String(hoje.getDate()).padStart(2, '0');
+  return `${hoje.getFullYear()}-${mes}-${dia}`;
+}
+
+/** Texto vazio ou só com espaços vira null (campos opcionais da API). */
+export function textoOuNulo(valor: string): string | null {
+  const limpo = valor.trim();
+  return limpo === '' ? null : limpo;
+}

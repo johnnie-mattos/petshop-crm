@@ -68,7 +68,10 @@ frontend/
     │   ├── CartaoContato.tsx  um contato pendente, com ações
     │   ├── ProdutosFrequentes.tsx
     │   ├── BotaoWhatsApp.tsx
-    │   └── SeletorAtendente.tsx
+    │   ├── SeletorAtendente.tsx
+    │   ├── FormularioCliente.tsx      janela de cadastro e alteração de cliente
+    │   ├── FormularioPet.tsx          janela de cadastro de pet
+    │   └── FormularioAgendamento.tsx  janela de agendamento manual de contato
     ├── contexto/
     │   └── AtendenteContexto.tsx   atendente selecionado, compartilhado entre telas
     ├── estilos/
@@ -76,9 +79,16 @@ frontend/
     │   └── layout.module.css  estilos do menu lateral e do fundo das páginas
     ├── paginas/               uma tela por rota
     │   ├── ContatosDoDia.tsx
+    │   ├── Clientes.tsx       lista e busca de clientes
+    │   ├── FichaCliente.tsx   ficha do cliente (abas)
+    │   ├── ficha/             conteúdo de cada aba da ficha
+    │   │   ├── SecaoDados.tsx
+    │   │   ├── SecaoPets.tsx
+    │   │   ├── SecaoCompras.tsx
+    │   │   └── SecaoContatos.tsx
     │   └── EmConstrucao.tsx   página provisória das telas ainda não implementadas
     └── utils/
-        └── formatacao.ts      datas, atraso em dias, link do WhatsApp
+        └── formatacao.ts      datas, moeda, CPF, atraso em dias, link do WhatsApp
 ```
 
 ## Telas
@@ -86,7 +96,8 @@ frontend/
 | Rota | Tela | Situação | Endpoints utilizados |
 |---|---|---|---|
 | `/` | Contatos do dia | Implementada | `GET /contatos/hoje`, `POST /contatos/geracao`, `POST /contatos/{id}/execucao`, `GET /clientes/{id}/produtos-frequentes` |
-| `/clientes` | Clientes | Em construção | — |
+| `/clientes` | Clientes | Implementada | `GET /clientes?busca=&incluirInativos=`, `POST /clientes` |
+| `/clientes/:id` | Ficha do cliente | Implementada | `GET /clientes/{id}`, `PUT /clientes/{id}`, `PATCH /clientes/{id}/situacao`, `GET` e `POST /clientes/{id}/pets`, `GET /clientes/{id}/compras`, `GET` e `POST /clientes/{id}/contatos`, `GET /clientes/{id}/produtos-frequentes` |
 | `/compras/nova` | Registrar compra | Em construção | — |
 | `/produtos` | Produtos | Em construção | — |
 | `/funcionarios` | Funcionários | Em construção | — |
@@ -99,6 +110,27 @@ frontend/
 - Para cada contato: nome, telefone, botão de conversa no WhatsApp, motivo, data prevista e até 3 produtos que o cliente costuma levar (número de compras e última compra no balão de ajuda).
 - Ações: Realizado, Não atendeu e Cancelar, com observação opcional. Exigem atendente selecionado. Após o registro, o contato sai da lista.
 - "Gerar contatos" executa a geração automática sob demanda (a geração diária ocorre no backend).
+
+### Clientes
+
+- Busca única por nome, telefone, CPF ou nome do pet. A consulta à API ocorre 300 ms após a última tecla digitada.
+- Clientes inativos ficam ocultos; o seletor "Mostrar inativos" os inclui na lista.
+- Colunas: nome, telefone com botão do WhatsApp, data da última compra ("Nunca comprou" quando não há compras) e situação.
+- Paginação de 10 clientes por página, feita no navegador sobre o resultado da busca.
+- "Novo cliente" abre o formulário de cadastro; após salvar, a ficha do novo cliente é aberta.
+
+### Ficha do cliente
+
+Cabeçalho com nome, situação, botão do WhatsApp e as ações Editar e Desativar (ou Reativar, para cliente inativo). A desativação pede confirmação; o histórico é mantido.
+
+| Aba | Conteúdo |
+|---|---|
+| Dados | Telefone, CPF, data de cadastro, endereço, observações e produtos que o cliente costuma levar |
+| Pets | Cartões com espécie, raça, porte, data de nascimento com idade aproximada e observações; botão "Novo pet" (nenhum campo obrigatório) |
+| Compras | Compras da mais recente para a mais antiga, com data, vendedor, forma de pagamento, quantidade de itens e valor total; ao abrir, a tabela de itens. Valores não informados aparecem como "—" |
+| Contatos | Todos os contatos do cliente, em qualquer situação, com data prevista, motivo, situação, funcionário, data de realização e observações; botão "Agendar contato" (desabilitado para cliente inativo) |
+
+As abas carregam seus dados somente quando abertas.
 
 ## Funcionamento
 
@@ -135,6 +167,10 @@ O botão abre `https://wa.me/55DDDNUMERO` em nova aba: apenas a conversa, sem en
 | Contatos em cartões, com ações à direita | Leitura rápida durante a ligação; observação e resultado no mesmo bloco |
 | Produtos frequentes no cartão do contato | Apoio à conversa com o cliente |
 | Ações bloqueadas sem atendente selecionado | A API exige o funcionário que executou o contato |
+| Ficha do cliente em abas, em vez de página única com rolagem | Monitor pequeno: cada assunto cabe na tela sem rolagem; dados de cada aba carregados só quando necessários |
+| Clientes inativos ocultos por padrão | Lista do dia a dia contém apenas clientes atendidos atualmente; inativos continuam acessíveis pelo filtro |
+| Desativação em vez de exclusão | Preserva o histórico de compras e contatos |
+| Formulários em janelas (modais) | Cadastro e edição sem sair da tela atual |
 
 ## Mapa de conceitos
 
@@ -158,3 +194,10 @@ Referência entre conceitos de React/TypeScript e os arquivos onde aparecem.
 | Componente que recebe outro componente (ícone) como prop | `CabecalhoDaPagina`, `EmConstrucao` |
 | Armazenamento no navegador (`localStorage`) | `contexto/AtendenteContexto.tsx` |
 | Variáveis de ambiente (`import.meta.env`) | `api/http.ts` |
+| Parâmetros da rota (`useParams`) e navegação por código (`useNavigate`) | `paginas/FichaCliente.tsx`, `paginas/Clientes.tsx` |
+| Formulário controlado (valor no estado, `onChange`, `onSubmit`) | `componentes/FormularioCliente.tsx` |
+| Validação no navegador antes do envio | `componentes/FormularioCliente.tsx` (nome, telefone, CPF) |
+| Debounce (esperar o fim da digitação) | `useDebouncedValue` em `paginas/Clientes.tsx` |
+| Invalidação e atualização do cache após gravação | `invalidateQueries` e `setQueryData` em `FormularioCliente.tsx` e `FichaCliente.tsx` |
+| Propagação de eventos (`stopPropagation`) | Botão do WhatsApp dentro da linha clicável em `paginas/Clientes.tsx` |
+| Divisão de uma tela em componentes menores | `paginas/FichaCliente.tsx` e a pasta `paginas/ficha/` |
