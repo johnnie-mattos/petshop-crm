@@ -2,6 +2,7 @@ package io.github.johnniemattos.petshopcrm.compra;
 
 import io.github.johnniemattos.petshopcrm.cliente.Cliente;
 import io.github.johnniemattos.petshopcrm.cliente.ClienteRepository;
+import io.github.johnniemattos.petshopcrm.contato.ContatoService;
 import io.github.johnniemattos.petshopcrm.erro.ConflitoException;
 import io.github.johnniemattos.petshopcrm.erro.RecursoNaoEncontradoException;
 import io.github.johnniemattos.petshopcrm.erro.RequisicaoInvalidaException;
@@ -26,6 +27,7 @@ import java.util.List;
  *   <li>Valor unitário ausente: preço de referência do produto.</li>
  *   <li>Valor total ausente: soma dos subtotais dos itens.</li>
  *   <li>Vendedor e produtos inativos são aceitos (registro de vendas antigas).</li>
+ *   <li>Compra recente cancela os contatos pendentes de inatividade do cliente.</li>
  * </ul>
  */
 @Service
@@ -35,15 +37,18 @@ public class CompraService {
     private final ClienteRepository clienteRepository;
     private final FuncionarioRepository funcionarioRepository;
     private final ProdutoReferenciaRepository produtoRepository;
+    private final ContatoService contatoService;
 
     public CompraService(CompraRepository compraRepository,
                          ClienteRepository clienteRepository,
                          FuncionarioRepository funcionarioRepository,
-                         ProdutoReferenciaRepository produtoRepository) {
+                         ProdutoReferenciaRepository produtoRepository,
+                         ContatoService contatoService) {
         this.compraRepository = compraRepository;
         this.clienteRepository = clienteRepository;
         this.funcionarioRepository = funcionarioRepository;
         this.produtoRepository = produtoRepository;
+        this.contatoService = contatoService;
     }
 
     @Transactional
@@ -72,6 +77,7 @@ public class CompraService {
         compra.setValorTotal(dados.valorTotal() != null ? dados.valorTotal() : compra.somaDosItens());
 
         Compra salva = compraRepository.save(compra);
+        contatoService.cancelarContatosDeInatividade(cliente.getId(), salva.getDataDaCompra());
         return CompraResponse.de(salva);
     }
 

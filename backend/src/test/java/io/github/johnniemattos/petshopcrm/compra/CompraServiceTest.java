@@ -2,6 +2,7 @@ package io.github.johnniemattos.petshopcrm.compra;
 
 import io.github.johnniemattos.petshopcrm.cliente.Cliente;
 import io.github.johnniemattos.petshopcrm.cliente.ClienteRepository;
+import io.github.johnniemattos.petshopcrm.contato.ContatoService;
 import io.github.johnniemattos.petshopcrm.erro.ConflitoException;
 import io.github.johnniemattos.petshopcrm.erro.RecursoNaoEncontradoException;
 import io.github.johnniemattos.petshopcrm.erro.RequisicaoInvalidaException;
@@ -43,6 +44,9 @@ class CompraServiceTest {
 
     @Mock
     private ProdutoReferenciaRepository produtoRepository;
+
+    @Mock
+    private ContatoService contatoService;
 
     @InjectMocks
     private CompraService compraService;

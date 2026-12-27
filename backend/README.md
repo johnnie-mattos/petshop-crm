@@ -36,7 +36,7 @@ A senha não é registrada em nenhum arquivo do repositório. `application.prope
 | Arquivo | Conteúdo |
 |---|---|
 | `src/main/resources/application.properties` | Conexão com `petshop_crm`, Flyway, Hibernate (`ddl-auto=validate`) |
-| `src/test/resources/application-test.properties` | Perfil `test`: substitui o banco por `petshop_crm_test` |
+| `src/test/resources/application-test.properties` | Perfil `test`: substitui o banco por `petshop_crm_test` e desliga a geração diária de contatos |
 
 `spring.jpa.hibernate.ddl-auto=validate`: o Hibernate não cria nem altera tabelas. Na inicialização, compara as entidades com as tabelas existentes e interrompe a aplicação em caso de divergência.
 
@@ -181,6 +181,37 @@ Regras:
 
 A compra e os itens são gravados na mesma transação: qualquer erro desfaz o registro inteiro. O subtotal de cada item (`quantidade × valorUnitario − desconto`) é calculado, não armazenado.
 
+### Contatos
+
+| Método | Endereço | Descrição | Sucesso | Erros |
+|---|---|---|---|---|
+| `GET` | `/contatos/hoje` | Contatos pendentes de hoje e dos dias anteriores, os mais antigos primeiro, com nome e telefone do cliente | `200 OK` | — |
+| `POST` | `/contatos/geracao` | Executa a geração automática de contatos e devolve a quantidade criada | `200 OK` | — |
+| `POST` | `/contatos/{id}/execucao` | Registra o resultado de um contato | `200 OK` | `400` resultado inválido; `404` contato ou funcionário inexistente; `409` contato já executado |
+| `POST` | `/clientes/{clienteId}/contatos` | Agenda um contato manualmente | `201 Created` | `400` data no passado; `404` cliente inexistente |
+
+Corpo da execução: `{"funcionarioId": 1, "resultado": "realizado", "observacoes": "Texto livre"}`. `resultado`: `realizado`, `nao_atendeu` ou `cancelado`. O sistema preenche `funcionarioId`, `realizadoEm` e `status`.
+
+Corpo do agendamento manual: `{"dataDoContato": "2026-12-30", "motivo": "Texto livre", "observacoes": "Texto livre"}`. Todos os campos são opcionais; sem data, o contato é agendado para o dia atual.
+
+Regras da geração automática (cliente sem compras recentes):
+
+| Regra | Comportamento |
+|---|---|
+| Clientes considerados | Somente ativos |
+| Critério | Última compra há mais de N dias (padrão 30). Cliente sem compras é avaliado pela data de cadastro |
+| Duplicidade | Não gera contato se o cliente tiver contato pendente ou qualquer contato nos últimos N dias |
+| Execução | Diariamente às 07:00 (horário de Brasília) e sob demanda em `POST /contatos/geracao` |
+| Retorno do cliente | Registrar uma compra recente cancela os contatos pendentes de inatividade do cliente; compras antigas, registradas depois, não cancelam |
+
+Configuração (`application.properties`):
+
+| Propriedade | Padrão | Função |
+|---|---|---|
+| `petshop.contatos.dias-sem-compra` | `30` | Dias sem compra para gerar contato |
+| `petshop.contatos.geracao-automatica` | `true` | Liga ou desliga a execução diária (desligada no perfil `test`) |
+| `petshop.contatos.geracao-cron` | `0 0 7 * * *` | Horário da execução diária (expressão cron: segundo, minuto, hora, dia, mês, dia da semana) |
+
 ## Formato de erro
 
 Respostas de erro seguem o padrão RFC 9457 (Problem Details), com `Content-Type: application/problem+json`:
@@ -213,8 +244,8 @@ Mensagens de erro e logs não incluem dados pessoais (CPF, telefone, endereço).
 
 | Tipo | Classe | Banco |
 |---|---|---|
-| Unitário | `ClienteServiceTest`, `PetServiceTest`, `FuncionarioServiceTest`, `ProdutoServiceTest`, `CompraServiceTest` | Não utiliza (repositórios substituídos por mocks) |
-| Integração | `ClienteControllerTest`, `PetControllerTest`, `FuncionarioControllerTest`, `ProdutoControllerTest`, `CompraControllerTest` | `petshop_crm_test`; cada teste é desfeito ao final (rollback) |
+| Unitário | `ClienteServiceTest`, `PetServiceTest`, `FuncionarioServiceTest`, `ProdutoServiceTest`, `CompraServiceTest`, `ContatoServiceTest` | Não utiliza (repositórios substituídos por mocks) |
+| Integração | `ClienteControllerTest`, `PetControllerTest`, `FuncionarioControllerTest`, `ProdutoControllerTest`, `CompraControllerTest`, `ContatoControllerTest` | `petshop_crm_test`; cada teste é desfeito ao final (rollback) |
 | Inicialização | `PetshopCrmApplicationTests` | `petshop_crm_test` |
 
 Os testes de integração exigem o banco `petshop_crm_test` criado e a variável `DB_PASSWORD` definida.
@@ -237,6 +268,7 @@ src/main/java/io/github/johnniemattos/petshopcrm/
 ├── funcionario/                    mesma estrutura
 ├── produto/                        mesma estrutura (ProdutoReferencia, ...)
 ├── compra/                         Compra e ItemDaCompra (entidades, DTOs, serviço, controller)
+├── contato/                        Contato, geração automática e agendamento diário
 └── erro/
     ├── TratadorDeErros.java        conversão de exceções em respostas HTTP
     ├── RecursoNaoEncontradoException.java
