@@ -109,6 +109,16 @@ Corpo do cadastro:
 
 Nenhum campo é obrigatório; o corpo `{}` é aceito. `dataDeNascimento` segue o formato `AAAA-MM-DD` e não pode estar no futuro. O cadastro é permitido também para clientes inativos.
 
+### Funcionários
+
+| Método | Endereço | Descrição | Sucesso | Erros |
+|---|---|---|---|---|
+| `POST` | `/funcionarios` | Cadastra um funcionário | `201 Created` + cabeçalho `Location` | `400` dados inválidos |
+| `GET` | `/funcionarios` | Lista os funcionários | `200 OK` | — |
+| `GET` | `/funcionarios/{id}` | Consulta um funcionário | `200 OK` | `404` funcionário inexistente |
+
+Corpo do cadastro: `{"nome": "Funcionário Teste", "cargo": "Atendente"}`. `nome` é obrigatório; `cargo` é opcional e de texto livre.
+
 ## Formato de erro
 
 Respostas de erro seguem o padrão RFC 9457 (Problem Details), com `Content-Type: application/problem+json`:
@@ -141,8 +151,8 @@ Mensagens de erro e logs não incluem dados pessoais (CPF, telefone, endereço).
 
 | Tipo | Classe | Banco |
 |---|---|---|
-| Unitário | `ClienteServiceTest`, `PetServiceTest` | Não utiliza (repositórios substituídos por mocks) |
-| Integração | `ClienteControllerTest`, `PetControllerTest` | `petshop_crm_test`; cada teste é desfeito ao final (rollback) |
+| Unitário | `ClienteServiceTest`, `PetServiceTest`, `FuncionarioServiceTest` | Não utiliza (repositórios substituídos por mocks) |
+| Integração | `ClienteControllerTest`, `PetControllerTest`, `FuncionarioControllerTest` | `petshop_crm_test`; cada teste é desfeito ao final (rollback) |
 | Inicialização | `PetshopCrmApplicationTests` | `petshop_crm_test` |
 
 Os testes de integração exigem o banco `petshop_crm_test` criado e a variável `DB_PASSWORD` definida.
@@ -162,6 +172,7 @@ src/main/java/io/github/johnniemattos/petshopcrm/
 │   ├── ClienteRequest.java         dados de entrada (validação)
 │   └── ClienteResponse.java        dados de saída
 ├── pet/                            mesma estrutura (Pet, PetRepository, PetService...)
+├── funcionario/                    mesma estrutura
 └── erro/
     ├── TratadorDeErros.java        conversão de exceções em respostas HTTP
     ├── RecursoNaoEncontradoException.java
