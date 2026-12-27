@@ -1,0 +1,44 @@
+/* Menu lateral escuro, inspirado no protótipo visual. */
+.menu {
+  background-color: #1c2b3d;
+  border-right: none;
+  color: #ffffff;
+}
+
+.logo {
+  padding: var(--mantine-spacing-md) var(--mantine-spacing-sm);
+  border-bottom: 1px solid #2a3b50;
+  margin-bottom: var(--mantine-spacing-sm);
+}
+
+.link {
+  border-radius: var(--mantine-radius-md);
+  color: #c9d4e2;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.link:hover {
+  background-color: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+}
+
+.link[data-active] {
+  color: #ffffff;
+}
+
+.rodapeMenu {
+  border-top: 1px solid #2a3b50;
+  padding-top: var(--mantine-spacing-sm);
+  color: #8ea3c0;
+}
+
+.cabecalho {
+  background-color: #faf6ef;
+  border-bottom: 1px solid #ece4d6;
+}
+
+.principal {
+  background-color: #faf6ef;
+  min-height: 100vh;
+}
