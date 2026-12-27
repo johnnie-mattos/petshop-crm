@@ -119,6 +119,68 @@ Nenhum campo é obrigatório; o corpo `{}` é aceito. `dataDeNascimento` segue o
 
 Corpo do cadastro: `{"nome": "Funcionário Teste", "cargo": "Atendente"}`. `nome` é obrigatório; `cargo` é opcional e de texto livre.
 
+### Produtos
+
+| Método | Endereço | Descrição | Sucesso | Erros |
+|---|---|---|---|---|
+| `POST` | `/produtos` | Cadastra um produto de referência | `201 Created` + cabeçalho `Location` | `400` dados inválidos; `409` código já cadastrado |
+| `GET` | `/produtos` | Lista os produtos | `200 OK` | — |
+| `GET` | `/produtos/{id}` | Consulta um produto | `200 OK` | `404` produto inexistente |
+
+Corpo do cadastro:
+
+```json
+{
+  "nome": "Ração Teste Adulto 15 kg",
+  "codigo": "TST-0001",
+  "categoria": "ração",
+  "marca": "Marca Teste",
+  "preco": 189.90
+}
+```
+
+`nome` e `codigo` são obrigatórios; `codigo` é o código do produto no sistema Open e não pode se repetir. `preco` é opcional e não pode ser negativo. `atualizadoEm` é preenchido pela aplicação a cada gravação.
+
+### Compras
+
+| Método | Endereço | Descrição | Sucesso | Erros |
+|---|---|---|---|---|
+| `POST` | `/compras` | Registra uma compra com seus itens | `201 Created` + cabeçalho `Location` | `400` dados inválidos ou regra violada; `404` cliente, vendedor ou produto inexistente; `409` código externo já registrado |
+| `GET` | `/compras/{id}` | Consulta uma compra com seus itens | `200 OK` | `404` compra inexistente |
+| `GET` | `/clientes/{clienteId}/compras` | Histórico de compras do cliente, da mais recente para a mais antiga | `200 OK` | `404` cliente inexistente |
+
+Corpo do registro:
+
+```json
+{
+  "clienteId": 1,
+  "funcionarioId": 1,
+  "dataDaCompra": "2026-12-20T10:30:00-03:00",
+  "valorTotal": 212.40,
+  "formaDePagamento": "pix",
+  "codigoExterno": "OPEN-0001",
+  "itens": [
+    { "produtoId": 1, "quantidade": 1, "valorUnitario": 189.90 },
+    { "produtoId": 2, "quantidade": 2, "desconto": 2.50 }
+  ]
+}
+```
+
+Regras:
+
+| Campo | Regra |
+|---|---|
+| `clienteId`, `funcionarioId` | Obrigatórios. Vendedor inativo é aceito (registro de vendas antigas) |
+| `itens` | Ao menos um item. Produto inativo é aceito |
+| `itens[].quantidade` | Obrigatória, maior que zero; aceita até 3 casas decimais (produtos vendidos por peso) |
+| `itens[].valorUnitario` | Opcional. Ausente: preço de referência do produto. Produto sem preço exige o valor (`400`) |
+| `itens[].desconto` | Opcional (zero). Valor em reais; não pode exceder `quantidade × valorUnitario` (`400`) |
+| `dataDaCompra` | Opcional. Ausente: instante do registro. Não pode estar no futuro |
+| `valorTotal` | Opcional. Ausente: soma dos subtotais dos itens. Informado: gravado como total oficial da venda |
+| `codigoExterno` | Opcional; código da venda no Open, único quando informado (`409`) |
+
+A compra e os itens são gravados na mesma transação: qualquer erro desfaz o registro inteiro. O subtotal de cada item (`quantidade × valorUnitario − desconto`) é calculado, não armazenado.
+
 ## Formato de erro
 
 Respostas de erro seguem o padrão RFC 9457 (Problem Details), com `Content-Type: application/problem+json`:
@@ -137,7 +199,7 @@ Respostas de erro seguem o padrão RFC 9457 (Problem Details), com `Content-Type
 
 | Status | Situação |
 |---|---|
-| `400` | Campo inválido (lista `erros`) ou JSON malformado |
+| `400` | Campo inválido (lista `erros`), JSON malformado ou regra de negócio violada (ex.: desconto maior que o valor do item) |
 | `404` | Recurso inexistente |
 | `409` | Conflito com dados existentes ou violação de restrição do banco |
 
@@ -151,8 +213,8 @@ Mensagens de erro e logs não incluem dados pessoais (CPF, telefone, endereço).
 
 | Tipo | Classe | Banco |
 |---|---|---|
-| Unitário | `ClienteServiceTest`, `PetServiceTest`, `FuncionarioServiceTest` | Não utiliza (repositórios substituídos por mocks) |
-| Integração | `ClienteControllerTest`, `PetControllerTest`, `FuncionarioControllerTest` | `petshop_crm_test`; cada teste é desfeito ao final (rollback) |
+| Unitário | `ClienteServiceTest`, `PetServiceTest`, `FuncionarioServiceTest`, `ProdutoServiceTest`, `CompraServiceTest` | Não utiliza (repositórios substituídos por mocks) |
+| Integração | `ClienteControllerTest`, `PetControllerTest`, `FuncionarioControllerTest`, `ProdutoControllerTest`, `CompraControllerTest` | `petshop_crm_test`; cada teste é desfeito ao final (rollback) |
 | Inicialização | `PetshopCrmApplicationTests` | `petshop_crm_test` |
 
 Os testes de integração exigem o banco `petshop_crm_test` criado e a variável `DB_PASSWORD` definida.
@@ -173,9 +235,12 @@ src/main/java/io/github/johnniemattos/petshopcrm/
 │   └── ClienteResponse.java        dados de saída
 ├── pet/                            mesma estrutura (Pet, PetRepository, PetService...)
 ├── funcionario/                    mesma estrutura
+├── produto/                        mesma estrutura (ProdutoReferencia, ...)
+├── compra/                         Compra e ItemDaCompra (entidades, DTOs, serviço, controller)
 └── erro/
     ├── TratadorDeErros.java        conversão de exceções em respostas HTTP
     ├── RecursoNaoEncontradoException.java
+    ├── RequisicaoInvalidaException.java
     └── ConflitoException.java
 
 src/main/resources/
