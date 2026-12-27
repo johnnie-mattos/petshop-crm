@@ -168,4 +168,32 @@ class CompraControllerTest {
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.title").value("Recurso não encontrado"));
     }
+
+    @Test
+    void produtosFrequentesOrdenadosPeloNumeroDeCompras() throws Exception {
+        ProdutoReferencia outro = new ProdutoReferencia("Produto Ocasional", "TST-9102");
+        outro.setPreco(new BigDecimal("5.00"));
+        outro = produtoRepository.save(outro);
+        String compraComDoisProdutos = """
+                {"clienteId": %d, "funcionarioId": %d,
+                 "itens": [{"produtoId": %d, "quantidade": 1}, {"produtoId": %d, "quantidade": 1}]}
+                """.formatted(cliente.getId(), vendedor.getId(), produto.getId(), outro.getId());
+
+        registrar(compraComUmItem("")).andExpect(status().isCreated());
+        registrar(compraComDoisProdutos).andExpect(status().isCreated());
+
+        mockMvc.perform(get("/clientes/{clienteId}/produtos-frequentes", cliente.getId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].nome").value("Produto Teste"))
+                .andExpect(jsonPath("$[0].vezesComprado").value(2))
+                .andExpect(jsonPath("$[1].nome").value("Produto Ocasional"))
+                .andExpect(jsonPath("$[1].vezesComprado").value(1));
+    }
+
+    @Test
+    void produtosFrequentesDeClienteInexistenteRetorna404() throws Exception {
+        mockMvc.perform(get("/clientes/{clienteId}/produtos-frequentes", 999999))
+                .andExpect(status().isNotFound());
+    }
 }

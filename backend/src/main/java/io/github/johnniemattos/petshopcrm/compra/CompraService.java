@@ -10,6 +10,7 @@ import io.github.johnniemattos.petshopcrm.funcionario.Funcionario;
 import io.github.johnniemattos.petshopcrm.funcionario.FuncionarioRepository;
 import io.github.johnniemattos.petshopcrm.produto.ProdutoReferencia;
 import io.github.johnniemattos.petshopcrm.produto.ProdutoReferenciaRepository;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -97,6 +98,20 @@ public class CompraService {
         return compraRepository.findByClienteIdOrderByDataDaCompraDesc(clienteId).stream()
                 .map(CompraResponse::de)
                 .toList();
+    }
+
+    /**
+     * Produtos que o cliente costuma levar.
+     *
+     * @param limite quantidade de produtos (ajustada ao intervalo de 1 a 10)
+     */
+    @Transactional(readOnly = true)
+    public List<ProdutoFrequenteResponse> produtosFrequentes(Long clienteId, int limite) {
+        if (!clienteRepository.existsById(clienteId)) {
+            throw new RecursoNaoEncontradoException("Cliente " + clienteId + " não encontrado.");
+        }
+        int limiteAjustado = Math.max(1, Math.min(limite, 10));
+        return compraRepository.buscarProdutosFrequentes(clienteId, PageRequest.of(0, limiteAjustado));
     }
 
     /**
