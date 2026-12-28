@@ -19,11 +19,12 @@ O sistema referencia o sistema de vendas (PDV/ERP) já existente na loja, sem du
 
 ## Status atual
 
-- **Backend:** API REST com cadastro de clientes, pets, funcionários e produtos; registro de compras com histórico do cliente; contatos do dia com geração automática ("cliente sem compras recentes"). Tratamento padronizado de erros e 67 testes automatizados. Detalhes em [backend/README.md](backend/README.md).
-- **Próxima etapa:** interface web (React).
+- **Backend:** API REST com cadastro, busca, edição e desativação de clientes; cadastro de pets, funcionários e produtos; registro de compras com histórico e produtos frequentes do cliente; contatos do dia com geração automática ("cliente sem compras recentes") e agendamento manual. Tratamento padronizado de erros e testes automatizados. Detalhes em [backend/README.md](backend/README.md).
+- **Frontend:** telas Contatos do dia, Clientes, Ficha do cliente e Registrar compra. Detalhes em [frontend/README.md](frontend/README.md).
+- **Próximas etapas:** telas Produtos e Funcionários; login.
 
-## Stack (planejada)
+## Stack
 
-- Banco de dados: PostgreSQL
-- Backend: a definir
-- Frontend: a definir
+- Banco de dados: PostgreSQL, com migrações Flyway
+- Backend: Java e Spring Boot
+- Frontend: React, TypeScript e Mantine
