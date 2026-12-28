@@ -118,3 +118,40 @@ export interface DadosAgendamento {
   motivo: string | null;
   observacoes: string | null;
 }
+
+export interface Produto {
+  id: number;
+  nome: string;
+  codigo: string;
+  categoria: string | null;
+  marca: string | null;
+  preco: number | null;
+  ativo: boolean;
+  atualizadoEm: string;
+}
+
+/** Corpo de cadastro de produto de referência. */
+export interface DadosProduto {
+  nome: string;
+  codigo: string;
+  categoria: string | null;
+  marca: string | null;
+  preco: number | null;
+}
+
+/** Corpo do registro de compra. Sem valorTotal: a API calcula a soma dos itens. */
+export interface DadosCompra {
+  clienteId: number;
+  funcionarioId: number;
+  dataDaCompra: string | null; // instante ISO 8601; null = instante do registro
+  formaDePagamento: string | null;
+  codigoExterno: string | null;
+  itens: DadosItemDaCompra[];
+}
+
+export interface DadosItemDaCompra {
+  produtoId: number;
+  quantidade: number;
+  valorUnitario: number | null; // null = preço de referência do produto
+  desconto: number | null;
+}

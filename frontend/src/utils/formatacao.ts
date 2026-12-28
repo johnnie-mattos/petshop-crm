@@ -64,3 +64,20 @@ export function textoOuNulo(valor: string): string | null {
   const limpo = valor.trim();
   return limpo === '' ? null : limpo;
 }
+
+/** Instante atual no formato de campos datetime-local (AAAA-MM-DDTHH:MM), no horário local. */
+export function agoraParaCampo(): string {
+  const agora = new Date();
+  const hora = String(agora.getHours()).padStart(2, '0');
+  const minuto = String(agora.getMinutes()).padStart(2, '0');
+  return `${hojeIso()}T${hora}:${minuto}`;
+}
+
+/** Texto em minúsculas e sem acentos, para comparação em buscas: "Ração" → "racao". */
+export function normalizarBusca(texto: string): string {
+  return texto
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase()
+    .trim();
+}

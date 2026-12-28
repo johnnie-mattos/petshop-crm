@@ -7,13 +7,14 @@ import {
   IconPencil,
   IconPhoneCall,
   IconShoppingBag,
+  IconShoppingCart,
   IconUser,
   IconUserCheck,
   IconUserOff,
 } from '@tabler/icons-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useParams, useSearchParams } from 'react-router';
 import { alterarSituacaoCliente, buscarCliente } from '../api/clientes';
 import { BotaoWhatsApp } from '../componentes/BotaoWhatsApp';
 import { CabecalhoDaPagina } from '../componentes/CabecalhoDaPagina';
@@ -23,9 +24,12 @@ import { SecaoContatos } from './ficha/SecaoContatos';
 import { SecaoDados } from './ficha/SecaoDados';
 import { SecaoPets } from './ficha/SecaoPets';
 
-/** Ficha do cliente: dados, pets, compras e contatos, organizados em abas. */
+const ABAS = ['dados', 'pets', 'compras', 'contatos'];
+
+/** Ficha do cliente: dados, pets, compras e contatos, organizados em abas. ?aba= define a aba inicial. */
 export function FichaCliente() {
   const clienteId = Number(useParams().id);
+  const abaPedida = useSearchParams()[0].get('aba') ?? '';
   const queryClient = useQueryClient();
   const [edicaoAberta, setEdicaoAberta] = useState(false);
   const [confirmacaoAberta, setConfirmacaoAberta] = useState(false);
@@ -89,6 +93,14 @@ export function FichaCliente() {
         }
         acoes={
           <Group gap="xs">
+            <Button
+              component={Link}
+              to={`/compras/nova?cliente=${cliente.id}`}
+              color="laranja"
+              leftSection={<IconShoppingCart size={16} />}
+            >
+              Registrar compra
+            </Button>
             <Button variant="default" leftSection={<IconPencil size={16} />} onClick={() => setEdicaoAberta(true)}>
               Editar
             </Button>
@@ -115,7 +127,7 @@ export function FichaCliente() {
         }
       />
 
-      <Tabs defaultValue="dados" variant="outline" radius="md" keepMounted={false}>
+      <Tabs defaultValue={ABAS.includes(abaPedida) ? abaPedida : 'dados'} variant="outline" radius="md" keepMounted={false}>
         <Tabs.List mb="md">
           <Tabs.Tab value="dados" leftSection={<IconId size={16} />}>
             Dados

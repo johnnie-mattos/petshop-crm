@@ -60,6 +60,8 @@ frontend/
     │   ├── tipos.ts           tipos dos dados da API
     │   ├── contatos.ts        endpoints de contatos
     │   ├── clientes.ts        endpoints de clientes
+    │   ├── compras.ts         registro de compra
+    │   ├── produtos.ts        endpoints de produtos
     │   └── funcionarios.ts    endpoints de funcionários
     ├── componentes/           partes reutilizáveis de tela
     │   ├── CabecalhoDaPagina.tsx  ícone, título e ações de cada página
@@ -71,6 +73,9 @@ frontend/
     │   ├── SeletorAtendente.tsx
     │   ├── FormularioCliente.tsx      janela de cadastro e alteração de cliente
     │   ├── FormularioPet.tsx          janela de cadastro de pet
+    │   ├── FormularioProduto.tsx      janela de cadastro rápido de produto
+    │   ├── SeletorCliente.tsx         campo de busca e escolha de cliente
+    │   ├── TabelaItensDaCompra.tsx    itens da compra em edição
     │   └── FormularioAgendamento.tsx  janela de agendamento manual de contato
     ├── contexto/
     │   └── AtendenteContexto.tsx   atendente selecionado, compartilhado entre telas
@@ -86,8 +91,10 @@ frontend/
     │   │   ├── SecaoPets.tsx
     │   │   ├── SecaoCompras.tsx
     │   │   └── SecaoContatos.tsx
+    │   ├── RegistrarCompra.tsx  registro de compra com itens
     │   └── EmConstrucao.tsx   página provisória das telas ainda não implementadas
     └── utils/
+        ├── calculoCompra.ts   subtotal, total e validação dos itens da compra
         └── formatacao.ts      datas, moeda, CPF, atraso em dias, link do WhatsApp
 ```
 
@@ -98,7 +105,7 @@ frontend/
 | `/` | Contatos do dia | Implementada | `GET /contatos/hoje`, `POST /contatos/geracao`, `POST /contatos/{id}/execucao`, `GET /clientes/{id}/produtos-frequentes` |
 | `/clientes` | Clientes | Implementada | `GET /clientes?busca=&incluirInativos=`, `POST /clientes` |
 | `/clientes/:id` | Ficha do cliente | Implementada | `GET /clientes/{id}`, `PUT /clientes/{id}`, `PATCH /clientes/{id}/situacao`, `GET` e `POST /clientes/{id}/pets`, `GET /clientes/{id}/compras`, `GET` e `POST /clientes/{id}/contatos`, `GET /clientes/{id}/produtos-frequentes` |
-| `/compras/nova` | Registrar compra | Em construção | — |
+| `/compras/nova` | Registrar compra | Implementada | `POST /compras`, `GET /clientes?busca=`, `GET /clientes/{id}`, `GET /funcionarios`, `GET` e `POST /produtos` |
 | `/produtos` | Produtos | Em construção | — |
 | `/funcionarios` | Funcionários | Em construção | — |
 | (barra superior) | Seletor de atendente | Implementado | `GET /funcionarios` |
@@ -121,7 +128,7 @@ frontend/
 
 ### Ficha do cliente
 
-Cabeçalho com nome, situação, botão do WhatsApp e as ações Editar e Desativar (ou Reativar, para cliente inativo). A desativação pede confirmação; o histórico é mantido.
+Cabeçalho com nome, situação, botão do WhatsApp e as ações Registrar compra, Editar e Desativar (ou Reativar, para cliente inativo). A desativação pede confirmação; o histórico é mantido.
 
 | Aba | Conteúdo |
 |---|---|
@@ -130,7 +137,22 @@ Cabeçalho com nome, situação, botão do WhatsApp e as ações Editar e Desati
 | Compras | Compras da mais recente para a mais antiga, com data, vendedor, forma de pagamento, quantidade de itens e valor total; ao abrir, a tabela de itens. Valores não informados aparecem como "—" |
 | Contatos | Todos os contatos do cliente, em qualquer situação, com data prevista, motivo, situação, funcionário, data de realização e observações; botão "Agendar contato" (desabilitado para cliente inativo) |
 
-As abas carregam seus dados somente quando abertas.
+As abas carregam seus dados somente quando abertas. O parâmetro `?aba=` (`dados`, `pets`, `compras` ou `contatos`) define a aba inicial.
+
+### Registrar compra
+
+Aberta pelo menu (`/compras/nova`) ou pela ficha do cliente (`/compras/nova?cliente=ID`), neste caso com o cliente já escolhido.
+
+- **Cliente:** busca por nome, telefone, CPF ou nome do pet, feita pela API.
+- **Vendedor:** atendente selecionado na barra superior, com possibilidade de troca. Funcionários inativos aparecem ao final da lista, para o registro de compras antigas.
+- **Data:** instante do registro ("Agora") ou outra data e hora. Datas futuras não são aceitas.
+- **Forma de pagamento** e **código da venda no Open:** opcionais. A forma de pagamento sugere valores e aceita texto livre. O código impede o registro repetido da mesma venda.
+- **Itens:** busca por nome ou código, sem distinção de acentos. A tecla Enter adiciona o primeiro resultado; um produto já incluído tem a quantidade somada em 1. Quantidade (até 3 casas decimais, para venda a granel), valor unitário e desconto são alteráveis.
+- **Preço:** preenchido com o preço de referência do produto. Só precisa ser informado quando o produto não tem preço. A alteração vale para a compra, não para o cadastro do produto.
+- **Novo produto:** cadastro rápido (nome, código no Open e preço opcional), com inclusão imediata na compra.
+- **Total:** soma dos subtotais, exibida na tela. O valor gravado é calculado pela API.
+
+Após o registro, a tela volta à aba Compras da ficha, quando aberta por ela; quando aberta pelo menu, fica em branco para a próxima compra.
 
 ## Funcionamento
 
@@ -169,6 +191,9 @@ O botão abre `https://wa.me/55DDDNUMERO` em nova aba: apenas a conversa, sem en
 | Ações bloqueadas sem atendente selecionado | A API exige o funcionário que executou o contato |
 | Ficha do cliente em abas, em vez de página única com rolagem | Monitor pequeno: cada assunto cabe na tela sem rolagem; dados de cada aba carregados só quando necessários |
 | Clientes inativos ocultos por padrão | Lista do dia a dia contém apenas clientes atendidos atualmente; inativos continuam acessíveis pelo filtro |
+| Vendedor preenchido com o atendente, com possibilidade de troca | Agiliza o caso comum e permite registrar a venda feita por outra pessoa |
+| Cadastro rápido de produto na própria compra | A falta de um produto no cadastro não interrompe o registro |
+| Tela de compra sem envio pela tecla Enter | Leitores de código de barras enviam Enter após o código; o registro ocorre apenas pelo botão |
 | Desativação em vez de exclusão | Preserva o histórico de compras e contatos |
 | Formulários em janelas (modais) | Cadastro e edição sem sair da tela atual |
 
@@ -201,3 +226,10 @@ Referência entre conceitos de React/TypeScript e os arquivos onde aparecem.
 | Invalidação e atualização do cache após gravação | `invalidateQueries` e `setQueryData` em `FormularioCliente.tsx` e `FichaCliente.tsx` |
 | Propagação de eventos (`stopPropagation`) | Botão do WhatsApp dentro da linha clicável em `paginas/Clientes.tsx` |
 | Divisão de uma tela em componentes menores | `paginas/FichaCliente.tsx` e a pasta `paginas/ficha/` |
+| Parâmetros de consulta na URL (`useSearchParams`) | `?cliente=` em `paginas/RegistrarCompra.tsx`; `?aba=` em `paginas/FichaCliente.tsx` |
+| Lista em estado (incluir, alterar e remover sem modificar a original) | `adicionarProduto` e `alterarItem` em `paginas/RegistrarCompra.tsx` |
+| Valor derivado (calculado a cada exibição, sem estado próprio) | Total e validação em `paginas/RegistrarCompra.tsx` |
+| Estado no componente pai, alterado pelo filho por funções (`aoAlterar`, `aoRemover`) | `RegistrarCompra.tsx` e `TabelaItensDaCompra.tsx` |
+| Recriação de componente por `key` | Formulário em branco após o registro, em `paginas/RegistrarCompra.tsx` |
+| Funções puras separadas da tela | `utils/calculoCompra.ts` |
+| Cálculo monetário com números inteiros (centavos) | `utils/calculoCompra.ts` |
