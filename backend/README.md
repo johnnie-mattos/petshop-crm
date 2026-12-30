@@ -10,6 +10,7 @@ O modelo de dados está descrito em [Dicionário de Dados](../docs/dicionario-de
 |---|---|
 | Linguagem | Java 25 (Eclipse Temurin) |
 | Framework | Spring Boot 4.1 (Spring Web, Spring Data JPA, Validation) |
+| Segurança | Spring Security (sessão no servidor, senhas com BCrypt) |
 | Persistência | JPA / Hibernate 7 |
 | Banco de dados | PostgreSQL 18 |
 | Migrações | Flyway |
@@ -40,6 +41,8 @@ A senha não é registrada em nenhum arquivo do repositório. `application.prope
 
 `petshop.cors.origens-permitidas` (padrão `http://localhost:5173`): endereços autorizados a chamar a API pelo navegador (CORS), separados por vírgula. O padrão corresponde ao servidor de desenvolvimento do frontend.
 
+`petshop.acesso.duracao` (padrão `350m`, 5h50): duração da sessão a partir do login. A alteração vale para os logins feitos após reiniciar a aplicação.
+
 `spring.jpa.hibernate.ddl-auto=validate`: o Hibernate não cria nem altera tabelas. Na inicialização, compara as entidades com as tabelas existentes e interrompe a aplicação em caso de divergência.
 
 ## Execução
@@ -57,6 +60,37 @@ A API atende em `http://localhost:8080`.
 Na inicialização, o Flyway aplica as migrações pendentes de `src/main/resources/db/migration/`. Detalhes sobre migrações e dados fictícios: [sql/README.md](../sql/README.md).
 
 ## Endpoints
+
+### Acesso
+
+Todos os endpoints exigem login, exceto os quatro primeiros desta tabela. Sem login, a resposta é `401`.
+
+| Método | Endereço | Descrição | Sucesso | Erros |
+|---|---|---|---|---|
+| `GET` | `/acesso/funcionarios` | Funcionários ativos da tela de entrada (`id`, `nome`, `temSenha`) | `200 OK` | — |
+| `POST` | `/acesso/primeiro-acesso` | Cria a senha do funcionário e inicia a sessão | `200 OK` | `400` senha fora do tamanho; `404` funcionário inexistente ou inativo; `409` senha já criada |
+| `POST` | `/acesso/entrar` | Confere a senha e inicia a sessão | `200 OK` | `401` senha incorreta |
+| `POST` | `/acesso/sair` | Encerra a sessão | `204 No Content` | — |
+| `GET` | `/acesso/eu` | Funcionário da sessão atual | `200 OK` | `401` sem login |
+
+Corpo do primeiro acesso e da entrada: `{"funcionarioId": 1, "senha": "senha-ficticia"}`. A senha tem de 4 a 30 caracteres; o banco guarda apenas o hash BCrypt.
+
+A sessão termina 5h50 após o login, com ou sem uso. Reiniciar o backend também encerra as sessões.
+
+Operações feitas no banco (`psql`), por não haver tela de funcionários:
+
+```sql
+-- Cadastrar um funcionário (necessário em um banco vazio, para o primeiro login)
+INSERT INTO funcionario (nome, cargo) VALUES ('Funcionário Teste', 'Atendente');
+
+-- Senha esquecida: volta ao primeiro acesso
+UPDATE funcionario SET senha_hash = NULL WHERE id = 1;
+
+-- Retirar o acesso de quem saiu da equipe
+UPDATE funcionario SET ativo = FALSE WHERE id = 1;
+```
+
+**Limitação conhecida:** enquanto um funcionário não cria a senha, qualquer pessoa com acesso à tela de entrada pode criá-la em nome dele. Recomenda-se fazer o primeiro acesso de todos logo após a instalação.
 
 ### Clientes
 
@@ -91,10 +125,14 @@ Busca (`busca`), sem diferenciar maiúsculas e minúsculas:
 
 Clientes inativos são omitidos, exceto com `incluirInativos=true`.
 
-Exemplo com `curl`:
+Exemplo com `curl` (o arquivo `cookies.txt` guarda a sessão):
 
 ```bash
-curl -i -X POST http://localhost:8080/clientes \
+curl -c cookies.txt -X POST http://localhost:8080/acesso/entrar \
+  -H "Content-Type: application/json" \
+  -d '{"funcionarioId":1,"senha":"senha-ficticia"}'
+
+curl -i -b cookies.txt -X POST http://localhost:8080/clientes \
   -H "Content-Type: application/json" \
   -d '{"nome":"Cliente Teste","telefone":"(00) 00000-0001"}'
 ```
@@ -250,6 +288,7 @@ Respostas de erro seguem o padrão RFC 9457 (Problem Details), com `Content-Type
 | Status | Situação |
 |---|---|
 | `400` | Campo inválido (lista `erros`), JSON malformado ou regra de negócio violada (ex.: desconto maior que o valor do item) |
+| `401` | Sem login, sessão encerrada ou senha incorreta |
 | `404` | Recurso inexistente |
 | `409` | Conflito com dados existentes ou violação de restrição do banco |
 
@@ -263,11 +302,13 @@ Mensagens de erro e logs não incluem dados pessoais (CPF, telefone, endereço).
 
 | Tipo | Classe | Banco |
 |---|---|---|
-| Unitário | `ClienteServiceTest`, `PetServiceTest`, `FuncionarioServiceTest`, `ProdutoServiceTest`, `CompraServiceTest`, `ContatoServiceTest` | Não utiliza (repositórios substituídos por mocks) |
-| Integração | `ClienteControllerTest`, `PetControllerTest`, `FuncionarioControllerTest`, `ProdutoControllerTest`, `CompraControllerTest`, `ContatoControllerTest`, `CorsConfigTest` | `petshop_crm_test`; cada teste é desfeito ao final (rollback) |
+| Unitário | `ExpiracaoDaSessaoFilterTest`, `ClienteServiceTest`, `PetServiceTest`, `FuncionarioServiceTest`, `ProdutoServiceTest`, `CompraServiceTest`, `ContatoServiceTest` | Não utiliza (repositórios substituídos por mocks) |
+| Integração | `AcessoControllerTest`, `ClienteControllerTest`, `PetControllerTest`, `FuncionarioControllerTest`, `ProdutoControllerTest`, `CompraControllerTest`, `ContatoControllerTest`, `CorsConfigTest` | `petshop_crm_test`; cada teste é desfeito ao final (rollback) |
 | Inicialização | `PetshopCrmApplicationTests` | `petshop_crm_test` |
 
 Os testes de integração exigem o banco `petshop_crm_test` criado e a variável `DB_PASSWORD` definida.
+
+`AcessoControllerTest` e `CorsConfigTest` executam com os filtros de segurança. Os demais testes de integração não os aplicam: verificam os endpoints sem login.
 
 ## Estrutura
 
@@ -276,6 +317,7 @@ Organização por funcionalidade: cada entidade do modelo de domínio tem um pac
 ```
 src/main/java/io/github/johnniemattos/petshopcrm/
 ├── PetshopCrmApplication.java      classe principal
+├── acesso/                         login, sessão e configuração do Spring Security
 ├── cliente/
 │   ├── Cliente.java                entidade JPA (tabela cliente)
 │   ├── ClienteRepository.java      acesso ao banco (Spring Data)
@@ -295,6 +337,7 @@ src/main/java/io/github/johnniemattos/petshopcrm/
     ├── TratadorDeErros.java        conversão de exceções em respostas HTTP
     ├── RecursoNaoEncontradoException.java
     ├── RequisicaoInvalidaException.java
+    ├── CredenciaisInvalidasException.java
     └── ConflitoException.java
 
 src/main/resources/
@@ -309,5 +352,5 @@ src/test/resources/
 Camadas de uma funcionalidade:
 
 ```
-Requisição HTTP → Controller → Service → Repository → PostgreSQL
+Requisição HTTP → Filtros de segurança → Controller → Service → Repository → PostgreSQL
 ```

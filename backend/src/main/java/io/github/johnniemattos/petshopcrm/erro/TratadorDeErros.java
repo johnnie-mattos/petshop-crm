@@ -60,6 +60,14 @@ public class TratadorDeErros {
         return problema;
     }
 
+    /** 401: login recusado. */
+    @ExceptionHandler(CredenciaisInvalidasException.class)
+    public ProblemDetail tratarCredenciaisInvalidas(CredenciaisInvalidasException ex) {
+        ProblemDetail problema = ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, ex.getMessage());
+        problema.setTitle("Acesso não autorizado");
+        return problema;
+    }
+
     /** 404: recurso inexistente. */
     @ExceptionHandler(RecursoNaoEncontradoException.class)
     public ProblemDetail tratarNaoEncontrado(RecursoNaoEncontradoException ex) {

@@ -35,6 +35,10 @@ public class Funcionario {
     @Column(name = "ativo", nullable = false)
     private boolean ativo = true;
 
+    /** Resultado do BCrypt sobre a senha de acesso; null enquanto o funcionário não criar a senha. */
+    @Column(name = "senha_hash", length = 100)
+    private String senhaHash;
+
     /** Exigido pelo JPA. Não utilizar diretamente. */
     protected Funcionario() {
     }
@@ -61,6 +65,18 @@ public class Funcionario {
 
     public void setCargo(String cargo) {
         this.cargo = cargo;
+    }
+
+    public String getSenhaHash() {
+        return senhaHash;
+    }
+
+    public void setSenhaHash(String senhaHash) {
+        this.senhaHash = senhaHash;
+    }
+
+    public boolean temSenha() {
+        return senhaHash != null;
     }
 
     public boolean isAtivo() {
