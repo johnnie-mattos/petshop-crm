@@ -137,10 +137,12 @@ Corpo do cadastro: `{"nome": "Funcionário Teste", "cargo": "Atendente"}`. `nome
 | Método | Endereço | Descrição | Sucesso | Erros |
 |---|---|---|---|---|
 | `POST` | `/produtos` | Cadastra um produto de referência | `201 Created` + cabeçalho `Location` | `400` dados inválidos; `409` código já cadastrado |
-| `GET` | `/produtos` | Lista os produtos | `200 OK` | — |
+| `GET` | `/produtos` | Lista os produtos, ativos e inativos, em ordem alfabética | `200 OK` | — |
 | `GET` | `/produtos/{id}` | Consulta um produto | `200 OK` | `404` produto inexistente |
+| `PUT` | `/produtos/{id}` | Altera os dados de um produto (mesmo corpo do cadastro) | `200 OK` | `400` dados inválidos; `404` produto inexistente; `409` código de outro produto |
+| `PATCH` | `/produtos/{id}/situacao` | Desativa (`{"ativo": false}`) ou reativa (`{"ativo": true}`) um produto | `200 OK` | `400` situação não informada; `404` produto inexistente |
 
-Corpo do cadastro:
+Corpo do cadastro e da alteração:
 
 ```json
 {
@@ -153,6 +155,8 @@ Corpo do cadastro:
 ```
 
 `nome` e `codigo` são obrigatórios; `codigo` é o código do produto no sistema Open e não pode se repetir. `preco` é opcional e não pode ser negativo. `atualizadoEm` é preenchido pela aplicação a cada gravação.
+
+A alteração do código ou do preço não afeta as compras registradas, que referenciam o `id` do produto e guardam o preço praticado.
 
 ### Compras
 

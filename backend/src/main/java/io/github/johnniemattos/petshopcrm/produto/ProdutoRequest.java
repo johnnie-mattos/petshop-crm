@@ -8,7 +8,7 @@ import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 
 /**
- * Dados recebidos pela API para cadastrar um produto de referência
+ * Dados recebidos pela API para cadastrar ou alterar um produto de referência
  * (docs/dicionario-de-dados.md, seção 4).
  */
 public record ProdutoRequest(

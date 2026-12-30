@@ -12,7 +12,9 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -104,5 +106,81 @@ class ProdutoControllerTest {
     void buscarProdutoInexistenteRetorna404() throws Exception {
         mockMvc.perform(get("/produtos/{id}", 999999))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void atualizarProdutoRetorna200ComDadosAlterados() throws Exception {
+        ProdutoReferencia salvo = produtoRepository.save(new ProdutoReferencia("Produto Teste", "TST-9005"));
+        String corpo = """
+                {"nome": "Produto Alterado", "codigo": "TST-9006", "categoria": "racao", "marca": "Marca Teste", "preco": 35.50}
+                """;
+
+        mockMvc.perform(put("/produtos/{id}", salvo.getId()).contentType(MediaType.APPLICATION_JSON).content(corpo))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(salvo.getId()))
+                .andExpect(jsonPath("$.nome").value("Produto Alterado"))
+                .andExpect(jsonPath("$.codigo").value("TST-9006"))
+                .andExpect(jsonPath("$.categoria").value("racao"))
+                .andExpect(jsonPath("$.marca").value("Marca Teste"))
+                .andExpect(jsonPath("$.preco").value(35.5));
+    }
+
+    @Test
+    void atualizarMantendoOProprioCodigoRetorna200() throws Exception {
+        ProdutoReferencia salvo = produtoRepository.save(new ProdutoReferencia("Produto Teste", "TST-9007"));
+        String corpo = """
+                {"nome": "Produto Alterado", "codigo": "TST-9007"}
+                """;
+
+        mockMvc.perform(put("/produtos/{id}", salvo.getId()).contentType(MediaType.APPLICATION_JSON).content(corpo))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nome").value("Produto Alterado"));
+    }
+
+    @Test
+    void atualizarComCodigoDeOutroProdutoRetorna409() throws Exception {
+        produtoRepository.save(new ProdutoReferencia("Outro Produto", "TST-9008"));
+        ProdutoReferencia salvo = produtoRepository.save(new ProdutoReferencia("Produto Teste", "TST-9009"));
+        String corpo = """
+                {"nome": "Produto Teste", "codigo": "TST-9008"}
+                """;
+
+        mockMvc.perform(put("/produtos/{id}", salvo.getId()).contentType(MediaType.APPLICATION_JSON).content(corpo))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void atualizarProdutoInexistenteRetorna404() throws Exception {
+        String corpo = """
+                {"nome": "Produto Teste", "codigo": "TST-9010"}
+                """;
+
+        mockMvc.perform(put("/produtos/{id}", 999999).contentType(MediaType.APPLICATION_JSON).content(corpo))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void alterarSituacaoDesativaEReativaProduto() throws Exception {
+        ProdutoReferencia salvo = produtoRepository.save(new ProdutoReferencia("Produto Teste", "TST-9011"));
+
+        mockMvc.perform(patch("/produtos/{id}/situacao", salvo.getId())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"ativo\": false}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.ativo").value(false));
+
+        mockMvc.perform(patch("/produtos/{id}/situacao", salvo.getId())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"ativo\": true}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.ativo").value(true));
+    }
+
+    @Test
+    void alterarSituacaoSemInformarAtivoRetorna400() throws Exception {
+        ProdutoReferencia salvo = produtoRepository.save(new ProdutoReferencia("Produto Teste", "TST-9012"));
+
+        mockMvc.perform(patch("/produtos/{id}/situacao", salvo.getId())
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.erros[0].campo").value("ativo"));
     }
 }

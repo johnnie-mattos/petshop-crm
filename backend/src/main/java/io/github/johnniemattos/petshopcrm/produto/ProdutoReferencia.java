@@ -109,6 +109,10 @@ public class ProdutoReferencia {
         return codigo;
     }
 
+    public void setCodigo(String codigo) {
+        this.codigo = codigo;
+    }
+
     public boolean isAtivo() {
         return ativo;
     }
