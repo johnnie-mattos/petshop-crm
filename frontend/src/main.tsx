@@ -8,7 +8,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router';
 import { App } from './App';
-import { AtendenteProvider } from './contexto/AtendenteContexto';
+import { AcessoProvider } from './contexto/AcessoContexto';
 import { tema } from './estilos/tema';
 
 /** Cache das consultas à API (TanStack Query). */
@@ -23,11 +23,11 @@ createRoot(document.getElementById('root')!).render(
     <MantineProvider theme={tema}>
       <Notifications position="top-right" />
       <QueryClientProvider client={queryClient}>
-        <AtendenteProvider>
+        <AcessoProvider>
           <BrowserRouter>
             <App />
           </BrowserRouter>
-        </AtendenteProvider>
+        </AcessoProvider>
       </QueryClientProvider>
     </MantineProvider>
   </StrictMode>,

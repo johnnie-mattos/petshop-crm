@@ -13,7 +13,7 @@ export function SecaoCompras({ clienteId }: { clienteId: number }) {
     queryKey: ['compras', clienteId],
     queryFn: () => buscarComprasDoCliente(clienteId),
   });
-  // Lista de funcionários já usada pelo seletor de atendente: o cache evita nova requisição.
+  // Lista de funcionários também usada no registro de compra: o cache evita nova requisição.
   const { data: funcionarios } = useQuery({ queryKey: ['funcionarios'], queryFn: buscarFuncionarios });
   const nomeDoVendedor = (id: number) => funcionarios?.find((f) => f.id === id)?.nome ?? `Funcionário ${id}`;
 

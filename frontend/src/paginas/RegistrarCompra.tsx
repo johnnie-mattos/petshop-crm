@@ -29,7 +29,7 @@ import { CabecalhoDaPagina } from '../componentes/CabecalhoDaPagina';
 import { FormularioProduto } from '../componentes/FormularioProduto';
 import { SeletorCliente, type ClienteEscolhido } from '../componentes/SeletorCliente';
 import { TabelaItensDaCompra } from '../componentes/TabelaItensDaCompra';
-import { useAtendente } from '../contexto/AtendenteContexto';
+import { useAcesso } from '../contexto/AcessoContexto';
 import { itemValido, numeroOuNulo, totalDosItens, type ItemEmEdicao } from '../utils/calculoCompra';
 import { agoraParaCampo, formatarMoeda, normalizarBusca, textoOuNulo } from '../utils/formatacao';
 
@@ -94,10 +94,10 @@ interface PropsFormulario {
 
 function FormularioCompra({ clienteInicial, aoRegistrar }: PropsFormulario) {
   const queryClient = useQueryClient();
-  const { atendenteId } = useAtendente();
+  const { funcionario } = useAcesso();
 
   const [cliente, setCliente] = useState(clienteInicial);
-  // Null enquanto não houver troca: vale o atendente selecionado no topo da tela.
+  // Null enquanto não houver troca: vale o funcionário que entrou no sistema.
   const [vendedorTrocado, setVendedorTrocado] = useState<number | null>(null);
   const [outraData, setOutraData] = useState(false);
   const [data, setData] = useState('');
@@ -111,7 +111,7 @@ function FormularioCompra({ clienteInicial, aoRegistrar }: PropsFormulario) {
   const { data: funcionarios = [] } = useQuery({ queryKey: ['funcionarios'], queryFn: buscarFuncionarios });
   const produtos = useQuery({ queryKey: ['produtos'], queryFn: buscarProdutos });
 
-  const vendedorId = vendedorTrocado ?? atendenteId;
+  const vendedorId = vendedorTrocado ?? funcionario.id;
   // Inativos ao final da lista: podem ser os vendedores de compras antigas.
   const vendedores = [...funcionarios]
     .sort((a, b) => Number(b.ativo) - Number(a.ativo))
@@ -167,7 +167,7 @@ function FormularioCompra({ clienteInicial, aoRegistrar }: PropsFormulario) {
 
   function enviar() {
     setTentouEnviar(true);
-    if (!valido || !cliente || vendedorId === null) {
+    if (!valido || !cliente) {
       return;
     }
     gravacao.mutate({
@@ -196,7 +196,7 @@ function FormularioCompra({ clienteInicial, aoRegistrar }: PropsFormulario) {
               withAsterisk
               placeholder="Selecione o vendedor"
               data={vendedores}
-              value={vendedorId === null ? null : String(vendedorId)}
+              value={String(vendedorId)}
               onChange={(valor) => setVendedorTrocado(valor === null ? null : Number(valor))}
               allowDeselect={false}
               searchable

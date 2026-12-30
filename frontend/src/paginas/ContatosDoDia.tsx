@@ -13,12 +13,10 @@ import { buscarContatosDoDia, gerarContatos } from '../api/contatos';
 import { CabecalhoDaPagina } from '../componentes/CabecalhoDaPagina';
 import { CartaoContato } from '../componentes/CartaoContato';
 import { CartaoIndicador } from '../componentes/CartaoIndicador';
-import { useAtendente } from '../contexto/AtendenteContexto';
 import { diasDeAtraso } from '../utils/formatacao';
 
 /** Tela inicial: contatos pendentes de hoje e dos dias anteriores. */
 export function ContatosDoDia() {
-  const { atendenteId } = useAtendente();
   const queryClient = useQueryClient();
   const { data: contatos, isLoading, isError, error } = useQuery({
     queryKey: ['contatos-do-dia'],
@@ -76,11 +74,6 @@ export function ContatosDoDia() {
           />
         </SimpleGrid>
 
-        {atendenteId === null && (
-          <Alert color="laranja" icon={<IconAlertCircle size={18} />} p="xs" radius="md">
-            Selecione o atendente no topo da tela para registrar o resultado dos contatos.
-          </Alert>
-        )}
 
         {isLoading && (
           <Center py="xl">

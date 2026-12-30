@@ -53,11 +53,12 @@ frontend/
 ├── postcss.config.cjs         configuração exigida pelo Mantine
 ├── public/                    arquivos servidos sem processamento (ícone)
 └── src/
-    ├── main.tsx               ponto de entrada: provedores (tema, cache, rotas, atendente)
+    ├── main.tsx               ponto de entrada: provedores (tema, cache, acesso, rotas)
     ├── App.tsx                estrutura da tela: barra superior, menu lateral, rotas
     ├── api/                   comunicação com o backend
     │   ├── http.ts            função de requisição e tratamento de erros (Problem Details)
     │   ├── tipos.ts           tipos dos dados da API
+    │   ├── acesso.ts          login, primeiro acesso e saída
     │   ├── contatos.ts        endpoints de contatos
     │   ├── clientes.ts        endpoints de clientes
     │   ├── compras.ts         registro de compra
@@ -70,7 +71,7 @@ frontend/
     │   ├── CartaoContato.tsx  um contato pendente, com ações
     │   ├── ProdutosFrequentes.tsx
     │   ├── BotaoWhatsApp.tsx
-    │   ├── SeletorAtendente.tsx
+    │   ├── FuncionarioAtual.tsx   nome de quem entrou e botão Sair
     │   ├── FormularioCliente.tsx      janela de cadastro e alteração de cliente
     │   ├── FormularioPet.tsx          janela de cadastro de pet
     │   ├── FormularioProduto.tsx      janela de cadastro e alteração de produto
@@ -78,11 +79,12 @@ frontend/
     │   ├── TabelaItensDaCompra.tsx    itens da compra em edição
     │   └── FormularioAgendamento.tsx  janela de agendamento manual de contato
     ├── contexto/
-    │   └── AtendenteContexto.tsx   atendente selecionado, compartilhado entre telas
+    │   └── AcessoContexto.tsx   funcionário que entrou no sistema, compartilhado entre telas
     ├── estilos/
     │   ├── tema.ts            paleta de cores e tipografia (tema do Mantine)
     │   └── layout.module.css  estilos do menu lateral e do fundo das páginas
     ├── paginas/               uma tela por rota
+    │   ├── Entrar.tsx         tela de entrada (nome e senha)
     │   ├── ContatosDoDia.tsx
     │   ├── Clientes.tsx       lista e busca de clientes
     │   ├── FichaCliente.tsx   ficha do cliente (abas)
@@ -108,15 +110,22 @@ frontend/
 | `/clientes/:id` | Ficha do cliente | Implementada | `GET /clientes/{id}`, `PUT /clientes/{id}`, `PATCH /clientes/{id}/situacao`, `GET` e `POST /clientes/{id}/pets`, `GET /clientes/{id}/compras`, `GET` e `POST /clientes/{id}/contatos`, `GET /clientes/{id}/produtos-frequentes` |
 | `/compras/nova` | Registrar compra | Implementada | `POST /compras`, `GET /clientes?busca=`, `GET /clientes/{id}`, `GET /funcionarios`, `GET` e `POST /produtos` |
 | `/produtos` | Produtos | Implementada | `GET` e `POST /produtos`, `PUT /produtos/{id}`, `PATCH /produtos/{id}/situacao` |
-| `/funcionarios` | Funcionários | Em construção | — |
-| (barra superior) | Seletor de atendente | Implementado | `GET /funcionarios` |
+| (sem login) | Entrada | Implementada | `GET /acesso/eu`, `GET /acesso/funcionarios`, `POST /acesso/primeiro-acesso`, `POST /acesso/entrar` |
+| (barra superior) | Funcionário atual | Implementado | `POST /acesso/sair` |
+
+### Entrada
+
+- Exibida em qualquer endereço enquanto não houver login.
+- O funcionário escolhe o próprio nome e informa a senha. Não há nome de usuário para memorizar.
+- No primeiro acesso, o funcionário cria a senha (de 4 a 30 caracteres, digitada duas vezes) e entra em seguida.
+- A sessão dura 5h50 a partir do login. Ao terminar durante o uso, a entrada aparece sobre a tela atual, e o que estava sendo digitado é preservado.
 
 ### Contatos do dia
 
 - Indicadores no topo: total de contatos pendentes, previstos para hoje e atrasados.
 - Lista os contatos pendentes de hoje e dos dias anteriores; contatos de dias anteriores exibem a indicação "Atrasado N dias" e borda laranja.
 - Para cada contato: nome, telefone, botão de conversa no WhatsApp, motivo, data prevista e até 3 produtos que o cliente costuma levar (número de compras e última compra no balão de ajuda).
-- Ações: Realizado, Não atendeu e Cancelar, com observação opcional. Exigem atendente selecionado. Após o registro, o contato sai da lista.
+- Ações: Realizado, Não atendeu e Cancelar, com observação opcional, registradas em nome do funcionário que entrou no sistema. Após o registro, o contato sai da lista.
 - "Gerar contatos" executa a geração automática sob demanda (a geração diária ocorre no backend).
 
 ### Clientes
@@ -145,7 +154,7 @@ As abas carregam seus dados somente quando abertas. O parâmetro `?aba=` (`dados
 Aberta pelo menu (`/compras/nova`) ou pela ficha do cliente (`/compras/nova?cliente=ID`), neste caso com o cliente já escolhido.
 
 - **Cliente:** busca por nome, telefone, CPF ou nome do pet, feita pela API.
-- **Vendedor:** atendente selecionado na barra superior, com possibilidade de troca. Funcionários inativos aparecem ao final da lista, para o registro de compras antigas.
+- **Vendedor:** funcionário que entrou no sistema, com possibilidade de troca. Funcionários inativos aparecem ao final da lista, para o registro de compras antigas.
 - **Data:** instante do registro ("Agora") ou outra data e hora. Datas futuras não são aceitas.
 - **Forma de pagamento** e **código da venda no Open:** opcionais. A forma de pagamento sugere valores e aceita texto livre. O código impede o registro repetido da mesma venda.
 - **Itens:** busca por nome ou código, sem distinção de acentos. A tecla Enter adiciona o primeiro resultado; um produto já incluído tem a quantidade somada em 1. Quantidade (até 3 casas decimais, para venda a granel), valor unitário e desconto são alteráveis.
@@ -183,9 +192,11 @@ Backend (ex.: GET /contatos/hoje)
 - **Alterações** (`useMutation`): enviam dados (ex.: registrar a execução de um contato). Após o sucesso, a chave correspondente é invalidada e a lista é recarregada.
 - **Erros**: respostas 4xx e 5xx viram `ErroApi`, com a mensagem extraída do corpo Problem Details (`detail` ou lista `erros`). A mensagem é exibida em notificação ou alerta.
 
-### Atendente
+### Acesso
 
-Enquanto não há login, o funcionário que usa o sistema é escolhido no seletor da barra superior. A escolha é guardada no navegador (`localStorage`) e compartilhada entre telas por um contexto React (`AtendenteContexto`). Ações que registram autoria (execução de contato, compra) usam esse funcionário. O seletor será substituído pelo usuário autenticado.
+`AcessoProvider` consulta `GET /acesso/eu` ao abrir a aplicação e exibe a entrada ou as telas. O funcionário que entrou fica disponível pelo hook `useAcesso()`; ações que registram autoria (execução de contato, compra) usam esse funcionário.
+
+A sessão é mantida pelo backend. O navegador guarda apenas o cookie que a identifica, inacessível ao JavaScript (`HttpOnly`) e enviado nas requisições por `credentials: 'include'`. Uma resposta 401 fora de `/acesso` indica sessão encerrada: `api/http.ts` avisa o contexto, que exibe a entrada.
 
 ### WhatsApp
 
@@ -199,10 +210,11 @@ O botão abre `https://wa.me/55DDDNUMERO` em nova aba: apenas a conversa, sem en
 | Prioridade para computador; largura mínima considerada de 1024 px | Uso principal no computador do balcão, com monitor pequeno. Adaptação para celular prevista para etapa posterior |
 | Contatos em cartões, com ações à direita | Leitura rápida durante a ligação; observação e resultado no mesmo bloco |
 | Produtos frequentes no cartão do contato | Apoio à conversa com o cliente |
-| Ações bloqueadas sem atendente selecionado | A API exige o funcionário que executou o contato |
+| Entrada pela escolha do nome, sem nome de usuário | Equipe pequena e com pouca familiaridade com computadores |
+| Entrada sobre a tela atual quando a sessão termina | Uma compra em digitação não é perdida |
 | Ficha do cliente em abas, em vez de página única com rolagem | Monitor pequeno: cada assunto cabe na tela sem rolagem; dados de cada aba carregados só quando necessários |
 | Clientes inativos ocultos por padrão | Lista do dia a dia contém apenas clientes atendidos atualmente; inativos continuam acessíveis pelo filtro |
-| Vendedor preenchido com o atendente, com possibilidade de troca | Agiliza o caso comum e permite registrar a venda feita por outra pessoa |
+| Vendedor preenchido com o funcionário que entrou, com possibilidade de troca | Agiliza o caso comum e permite registrar a venda feita por outra pessoa |
 | Cadastro rápido de produto na própria compra | A falta de um produto no cadastro não interrompe o registro |
 | Tela de compra sem envio pela tecla Enter | Leitores de código de barras enviam Enter após o código; o registro ocorre apenas pelo botão |
 | Desativação em vez de exclusão | Preserva o histórico de compras e contatos |
@@ -219,8 +231,8 @@ Referência entre conceitos de React/TypeScript e os arquivos onde aparecem.
 | Props (dados recebidos pelo componente) | `CartaoContato({ contato })`, `ProdutosFrequentes({ clienteId })` |
 | Estado local (`useState`) | Campo de observação em `componentes/CartaoContato.tsx` |
 | Renderização condicional e listas (`map`, `key`) | `paginas/ContatosDoDia.tsx` |
-| Contexto (`createContext`, `useContext`) | `contexto/AtendenteContexto.tsx` |
-| Hook personalizado | `useAtendente()` em `contexto/AtendenteContexto.tsx` |
+| Contexto (`createContext`, `useContext`) | `contexto/AcessoContexto.tsx` |
+| Hook personalizado | `useAcesso()` em `contexto/AcessoContexto.tsx` |
 | Requisições HTTP (`fetch`, `async`/`await`) | `api/http.ts` |
 | Dados do servidor (`useQuery`, `useMutation`, cache) | `paginas/ContatosDoDia.tsx`, `componentes/CartaoContato.tsx` |
 | Rotas (`Routes`, `Route`, `NavLink`) | `App.tsx` |
@@ -229,7 +241,8 @@ Referência entre conceitos de React/TypeScript e os arquivos onde aparecem.
 | Tema e paleta de cores | `estilos/tema.ts` |
 | CSS Modules (estilos com escopo do componente) | `estilos/layout.module.css`, usado em `App.tsx` |
 | Componente que recebe outro componente (ícone) como prop | `CabecalhoDaPagina`, `EmConstrucao` |
-| Armazenamento no navegador (`localStorage`) | `contexto/AtendenteContexto.tsx` |
+| Sessão e cookies (`credentials: 'include'`) | `api/http.ts` |
+| Efeito (`useEffect`) | Registro do aviso de sessão encerrada em `contexto/AcessoContexto.tsx` |
 | Variáveis de ambiente (`import.meta.env`) | `api/http.ts` |
 | Parâmetros da rota (`useParams`) e navegação por código (`useNavigate`) | `paginas/FichaCliente.tsx`, `paginas/Clientes.tsx` |
 | Formulário controlado (valor no estado, `onChange`, `onSubmit`) | `componentes/FormularioCliente.tsx` |

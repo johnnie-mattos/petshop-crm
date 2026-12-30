@@ -1,11 +1,11 @@
-import { Badge, Button, Group, Paper, Stack, Text, Textarea, Tooltip } from '@mantine/core';
+import { Badge, Button, Group, Paper, Stack, Text, Textarea } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { IconCheck, IconPhoneOff, IconX } from '@tabler/icons-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { registrarExecucao } from '../api/contatos';
 import type { Contato, ExecucaoContato } from '../api/tipos';
-import { useAtendente } from '../contexto/AtendenteContexto';
+import { useAcesso } from '../contexto/AcessoContexto';
 import { diasDeAtraso, formatarData } from '../utils/formatacao';
 import { BotaoWhatsApp } from './BotaoWhatsApp';
 import { ProdutosFrequentes } from './ProdutosFrequentes';
@@ -20,14 +20,14 @@ const ROTULOS: Record<Resultado, string> = {
 
 /** Um contato pendente da tela do dia: dados do cliente, produtos frequentes e ações. */
 export function CartaoContato({ contato }: { contato: Contato }) {
-  const { atendenteId } = useAtendente();
+  const { funcionario } = useAcesso();
   const [observacoes, setObservacoes] = useState('');
   const queryClient = useQueryClient();
 
   const execucao = useMutation({
     mutationFn: (resultado: Resultado) =>
       registrarExecucao(contato.id, {
-        funcionarioId: atendenteId as number,
+        funcionarioId: funcionario.id,
         resultado,
         observacoes: observacoes.trim() || null,
       }),
@@ -41,25 +41,20 @@ export function CartaoContato({ contato }: { contato: Contato }) {
   });
 
   const atraso = diasDeAtraso(contato.dataDoContato);
-  const semAtendente = atendenteId === null;
-  const dicaSemAtendente = 'Selecione o atendente no topo da tela';
 
   function botao(resultado: Resultado, rotulo: string, cor: string, icone: ReactNode) {
     return (
-      <Tooltip label={dicaSemAtendente} disabled={!semAtendente}>
-        <Button
-          size="xs"
-          px="sm"
-          color={cor}
-          variant={resultado === 'realizado' ? 'filled' : 'light'}
-          leftSection={icone}
-          disabled={semAtendente}
-          loading={execucao.isPending && execucao.variables === resultado}
-          onClick={() => execucao.mutate(resultado)}
-        >
-          {rotulo}
-        </Button>
-      </Tooltip>
+      <Button
+        size="xs"
+        px="sm"
+        color={cor}
+        variant={resultado === 'realizado' ? 'filled' : 'light'}
+        leftSection={icone}
+        loading={execucao.isPending && execucao.variables === resultado}
+        onClick={() => execucao.mutate(resultado)}
+      >
+        {rotulo}
+      </Button>
     );
   }
 

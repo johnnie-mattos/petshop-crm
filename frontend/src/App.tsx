@@ -1,8 +1,8 @@
 import { AppShell, Group, NavLink, Stack, Text } from '@mantine/core';
-import { IconBox, IconPhoneCall, IconShoppingCart, IconUserCog, IconUsers } from '@tabler/icons-react';
+import { IconBox, IconPhoneCall, IconShoppingCart, IconUsers } from '@tabler/icons-react';
 import { Link, Route, Routes, useLocation } from 'react-router';
+import { FuncionarioAtual } from './componentes/FuncionarioAtual';
 import { Logotipo } from './componentes/Logotipo';
-import { SeletorAtendente } from './componentes/SeletorAtendente';
 import classes from './estilos/layout.module.css';
 import { Clientes } from './paginas/Clientes';
 import { ContatosDoDia } from './paginas/ContatosDoDia';
@@ -16,7 +16,6 @@ const MENU = [
   { caminho: '/clientes', rotulo: 'Clientes', icone: IconUsers },
   { caminho: '/compras/nova', rotulo: 'Registrar compra', icone: IconShoppingCart },
   { caminho: '/produtos', rotulo: 'Produtos', icone: IconBox },
-  { caminho: '/funcionarios', rotulo: 'Funcionários', icone: IconUserCog },
 ];
 
 /** Indica se o item do menu corresponde à rota atual. */
@@ -37,10 +36,7 @@ export function App() {
     >
       <AppShell.Header className={classes.cabecalho}>
         <Group h="100%" px="md" justify="flex-end" gap="sm">
-          <Text size="sm" c="dimmed" fw={600}>
-            Atendente:
-          </Text>
-          <SeletorAtendente />
+          <FuncionarioAtual />
         </Group>
       </AppShell.Header>
 
@@ -82,7 +78,6 @@ export function App() {
           <Route path="/clientes/:id" element={<FichaCliente />} />
           <Route path="/compras/nova" element={<RegistrarCompra />} />
           <Route path="/produtos" element={<Produtos />} />
-          <Route path="/funcionarios" element={<EmConstrucao titulo="Funcionários" icone={IconUserCog} />} />
           <Route path="*" element={<EmConstrucao titulo="Página não encontrada" icone={IconBox} />} />
         </Routes>
       </AppShell.Main>

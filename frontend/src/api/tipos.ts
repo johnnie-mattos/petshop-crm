@@ -155,3 +155,20 @@ export interface DadosItemDaCompra {
   valorUnitario: number | null; // null = preço de referência do produto
   desconto: number | null;
 }
+
+/** Funcionário na tela de entrada; temSenha false indica primeiro acesso. */
+export interface FuncionarioDeAcesso {
+  id: number;
+  nome: string;
+  temSenha: boolean;
+}
+
+export interface FuncionarioLogado {
+  id: number;
+  nome: string;
+}
+
+export interface DadosAcesso {
+  funcionarioId: number;
+  senha: string;
+}

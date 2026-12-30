@@ -22,6 +22,13 @@ export class ErroApi extends Error {
   }
 }
 
+let avisarSessaoEncerrada: () => void = () => {};
+
+/** Define a função chamada quando a API recusa uma requisição por falta de login (401). */
+export function aoEncerrarSessao(acao: () => void) {
+  avisarSessaoEncerrada = acao;
+}
+
 /**
  * Chamada HTTP à API. Converte o corpo JSON da resposta e transforma respostas de erro
  * (status 4xx e 5xx) em ErroApi.
@@ -31,6 +38,7 @@ export async function requisicao<T>(caminho: string, opcoes: RequestInit = {}): 
   try {
     resposta = await fetch(`${API_URL}${caminho}`, {
       ...opcoes,
+      credentials: 'include', // envia o cookie da sessão
       headers: { 'Content-Type': 'application/json', ...opcoes.headers },
     });
   } catch {
@@ -41,6 +49,10 @@ export async function requisicao<T>(caminho: string, opcoes: RequestInit = {}): 
   const corpo: unknown = texto ? JSON.parse(texto) : null;
 
   if (!resposta.ok) {
+    // Em /acesso, 401 significa senha incorreta ou ausência de login, não sessão encerrada.
+    if (resposta.status === 401 && !caminho.startsWith('/acesso')) {
+      avisarSessaoEncerrada();
+    }
     throw new ErroApi(resposta.status, corpo as ProblemaApi | null);
   }
   return corpo as T;
