@@ -73,6 +73,12 @@ export function agoraParaCampo(): string {
   return `${hojeIso()}T${hora}:${minuto}`;
 }
 
+/** Valores preenchidos, sem repetição e em ordem alfabética (sugestões de campos de texto livre). */
+export function valoresDistintos(valores: (string | null)[]): string[] {
+  const preenchidos = valores.filter((valor): valor is string => Boolean(valor));
+  return [...new Set(preenchidos)].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+}
+
 /** Texto em minúsculas e sem acentos, para comparação em buscas: "Ração" → "racao". */
 export function normalizarBusca(texto: string): string {
   return texto

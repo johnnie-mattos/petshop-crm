@@ -130,7 +130,7 @@ export interface Produto {
   atualizadoEm: string;
 }
 
-/** Corpo de cadastro de produto de referência. */
+/** Corpo de cadastro e alteração de produto de referência. */
 export interface DadosProduto {
   nome: string;
   codigo: string;

@@ -356,6 +356,7 @@ function FormularioCompra({ clienteInicial, aoRegistrar }: PropsFormulario) {
       {novoProdutoAberto && (
         <FormularioProduto
           aberto
+          rapido
           textoInicial={buscaProduto.trim()}
           aoFechar={() => setNovoProdutoAberto(false)}
           aoSalvar={adicionarProduto}

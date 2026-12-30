@@ -73,7 +73,7 @@ frontend/
     │   ├── SeletorAtendente.tsx
     │   ├── FormularioCliente.tsx      janela de cadastro e alteração de cliente
     │   ├── FormularioPet.tsx          janela de cadastro de pet
-    │   ├── FormularioProduto.tsx      janela de cadastro rápido de produto
+    │   ├── FormularioProduto.tsx      janela de cadastro e alteração de produto
     │   ├── SeletorCliente.tsx         campo de busca e escolha de cliente
     │   ├── TabelaItensDaCompra.tsx    itens da compra em edição
     │   └── FormularioAgendamento.tsx  janela de agendamento manual de contato
@@ -91,6 +91,7 @@ frontend/
     │   │   ├── SecaoPets.tsx
     │   │   ├── SecaoCompras.tsx
     │   │   └── SecaoContatos.tsx
+    │   ├── Produtos.tsx       lista, cadastro e alteração de produtos
     │   ├── RegistrarCompra.tsx  registro de compra com itens
     │   └── EmConstrucao.tsx   página provisória das telas ainda não implementadas
     └── utils/
@@ -106,7 +107,7 @@ frontend/
 | `/clientes` | Clientes | Implementada | `GET /clientes?busca=&incluirInativos=`, `POST /clientes` |
 | `/clientes/:id` | Ficha do cliente | Implementada | `GET /clientes/{id}`, `PUT /clientes/{id}`, `PATCH /clientes/{id}/situacao`, `GET` e `POST /clientes/{id}/pets`, `GET /clientes/{id}/compras`, `GET` e `POST /clientes/{id}/contatos`, `GET /clientes/{id}/produtos-frequentes` |
 | `/compras/nova` | Registrar compra | Implementada | `POST /compras`, `GET /clientes?busca=`, `GET /clientes/{id}`, `GET /funcionarios`, `GET` e `POST /produtos` |
-| `/produtos` | Produtos | Em construção | — |
+| `/produtos` | Produtos | Implementada | `GET` e `POST /produtos`, `PUT /produtos/{id}`, `PATCH /produtos/{id}/situacao` |
 | `/funcionarios` | Funcionários | Em construção | — |
 | (barra superior) | Seletor de atendente | Implementado | `GET /funcionarios` |
 
@@ -154,6 +155,16 @@ Aberta pelo menu (`/compras/nova`) ou pela ficha do cliente (`/compras/nova?clie
 
 Após o registro, a tela volta à aba Compras da ficha, quando aberta por ela; quando aberta pelo menu, fica em branco para a próxima compra.
 
+### Produtos
+
+Catálogo de referência; o Open permanece como fonte oficial de preço e estoque.
+
+- Busca por nome, código, categoria ou marca, sem distinção de acentos. É feita no navegador, sobre a lista completa; paginação de 10 produtos por página.
+- Produtos inativos ficam ocultos; o seletor "Mostrar inativos" os inclui na lista.
+- Colunas: nome com código, categoria, marca, preço ("Sem preço" quando não informado) e data da última alteração do cadastro.
+- Cadastro e edição na mesma janela. Nome e código são obrigatórios. Categoria e marca são de texto livre, com sugestão dos valores já utilizados. O código pode ser corrigido, desde que não pertença a outro produto.
+- A desativação pede confirmação. O produto inativo deixa de aparecer no registro de compras e permanece no histórico.
+
 ## Funcionamento
 
 ### Fluxo de dados
@@ -195,6 +206,7 @@ O botão abre `https://wa.me/55DDDNUMERO` em nova aba: apenas a conversa, sem en
 | Cadastro rápido de produto na própria compra | A falta de um produto no cadastro não interrompe o registro |
 | Tela de compra sem envio pela tecla Enter | Leitores de código de barras enviam Enter após o código; o registro ocorre apenas pelo botão |
 | Desativação em vez de exclusão | Preserva o histórico de compras e contatos |
+| Sugestão de categorias e marcas já utilizadas | Reduz grafias diferentes do mesmo termo, sem impedir valores novos |
 | Formulários em janelas (modais) | Cadastro e edição sem sair da tela atual |
 
 ## Mapa de conceitos
@@ -233,3 +245,6 @@ Referência entre conceitos de React/TypeScript e os arquivos onde aparecem.
 | Recriação de componente por `key` | Formulário em branco após o registro, em `paginas/RegistrarCompra.tsx` |
 | Funções puras separadas da tela | `utils/calculoCompra.ts` |
 | Cálculo monetário com números inteiros (centavos) | `utils/calculoCompra.ts` |
+| Componente reutilizado com variações por props opcionais | `componentes/FormularioProduto.tsx` (`produto`, `rapido`), usado em `Produtos.tsx` e `RegistrarCompra.tsx` |
+| União de tipos no estado (`Produto \| 'novo' \| null`) | Janela de formulário em `paginas/Produtos.tsx` |
+| Filtro no navegador (`filter`) em vez de consulta à API | `paginas/Produtos.tsx`; comparar com a busca de `paginas/Clientes.tsx` |

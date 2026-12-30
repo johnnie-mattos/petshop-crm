@@ -8,6 +8,7 @@ import { Clientes } from './paginas/Clientes';
 import { ContatosDoDia } from './paginas/ContatosDoDia';
 import { EmConstrucao } from './paginas/EmConstrucao';
 import { FichaCliente } from './paginas/FichaCliente';
+import { Produtos } from './paginas/Produtos';
 import { RegistrarCompra } from './paginas/RegistrarCompra';
 
 const MENU = [
@@ -80,7 +81,7 @@ export function App() {
           <Route path="/clientes" element={<Clientes />} />
           <Route path="/clientes/:id" element={<FichaCliente />} />
           <Route path="/compras/nova" element={<RegistrarCompra />} />
-          <Route path="/produtos" element={<EmConstrucao titulo="Produtos" icone={IconBox} />} />
+          <Route path="/produtos" element={<Produtos />} />
           <Route path="/funcionarios" element={<EmConstrucao titulo="Funcionários" icone={IconUserCog} />} />
           <Route path="*" element={<EmConstrucao titulo="Página não encontrada" icone={IconBox} />} />
         </Routes>
