@@ -19,12 +19,12 @@ O sistema referencia o sistema de vendas (PDV/ERP) já existente na loja, sem du
 
 ## Status atual
 
-- **Backend:** API REST com cadastro, edição e desativação de clientes e produtos; busca de clientes; cadastro de pets e funcionários; registro de compras com histórico e produtos frequentes do cliente; contatos do dia com geração automática ("cliente sem compras recentes") e agendamento manual. Tratamento padronizado de erros e testes automatizados. Detalhes em [backend/README.md](backend/README.md).
-- **Frontend:** telas Contatos do dia, Clientes, Ficha do cliente, Registrar compra e Produtos. Detalhes em [frontend/README.md](frontend/README.md).
-- **Próximas etapas:** tela Funcionários; login.
+- **Backend:** API REST com login por funcionário; cadastro, edição e desativação de clientes e produtos; busca de clientes; cadastro de pets e funcionários; registro de compras com histórico e produtos frequentes do cliente; contatos do dia com geração automática ("cliente sem compras recentes") e agendamento manual. Tratamento padronizado de erros e testes automatizados. Detalhes em [backend/README.md](backend/README.md).
+- **Frontend:** telas Entrada, Contatos do dia, Clientes, Ficha do cliente, Registrar compra e Produtos. Detalhes em [frontend/README.md](frontend/README.md).
+- **Próximas etapas:** instalação na loja; importação das vendas do Open. A tela de funcionários acompanhará o planner.
 
 ## Stack
 
 - Banco de dados: PostgreSQL, com migrações Flyway
-- Backend: Java e Spring Boot
+- Backend: Java, Spring Boot e Spring Security
 - Frontend: React, TypeScript e Mantine
