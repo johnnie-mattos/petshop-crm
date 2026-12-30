@@ -87,7 +87,9 @@ As tabelas são registradas em ordem de dependência: uma chave estrangeira só 
 
 - `nome` é obrigatório: compras e contatos exibem quem os realizou.
 - `cargo` é opcional e de texto livre: nenhum processo depende dele, e a ausência de lista fixa evita alteração no banco a cada novo cargo.
-- `ativo` é `NOT NULL` com `DEFAULT TRUE`: o funcionário é desativado, não excluído, porque compras, contatos e tarefas antigas o referenciam.
+- `ativo` é `NOT NULL` com `DEFAULT TRUE`: o funcionário é desativado, não excluído, porque compras, contatos e tarefas antigas o referenciam. Funcionário inativo não acessa o sistema.
+- `senha_hash` guarda o resultado do algoritmo BCrypt, a partir do qual não é possível obter a senha. É opcional: `NULL` indica que o funcionário ainda não criou a senha (primeiro acesso) ou que não acessa o sistema.
+- O acesso fica na própria tabela, sem uma tabela de usuário: cada funcionário tem no máximo um acesso, e a entrada é feita pela escolha do nome, sem necessidade de um nome de usuário. Evolução possível: tabela própria, caso surjam acessos de pessoas que não são funcionários.
 
 | Entidade | Atributo | Tipo | Obrigatório | Chave | Observação |
 |---|---|---|---|---|---|
@@ -95,6 +97,7 @@ As tabelas são registradas em ordem de dependência: uma chave estrangeira só 
 | Funcionário | `nome` | VARCHAR(150) | Sim | - | Nome completo |
 | Funcionário | `cargo` | VARCHAR(50) | Não | - | Texto livre (ex.: Atendente, Veterinário, Gerente) |
 | Funcionário | `ativo` | BOOLEAN | Sim | - | `DEFAULT TRUE`; desativar em vez de excluir |
+| Funcionário | `senha_hash` | VARCHAR(100) | Não | - | Hash BCrypt da senha de acesso; `NULL` até o primeiro acesso |
 
 ---
 
@@ -365,6 +368,7 @@ Resumo das seções 1 a 10, na ordem de criação das tabelas. As decisões de m
 | Funcionário | `nome` | VARCHAR(150) | Sim | - | Nome completo |
 | Funcionário | `cargo` | VARCHAR(50) | Não | - | Texto livre (ex.: Atendente, Veterinário, Gerente) |
 | Funcionário | `ativo` | BOOLEAN | Sim | - | `DEFAULT TRUE`; desativar em vez de excluir |
+| Funcionário | `senha_hash` | VARCHAR(100) | Não | - | Hash BCrypt da senha de acesso; `NULL` até o primeiro acesso |
 | Produto Referência | `id` | BIGSERIAL | Sim | PK | Gerado automaticamente |
 | Produto Referência | `nome` | VARCHAR(200) | Sim | - | Nome completo do produto |
 | Produto Referência | `categoria` | VARCHAR(80) | Não | - | Texto livre (ração, brinquedo, medicamento...) |
@@ -507,7 +511,7 @@ Regras que o banco não impõe e que a aplicação deve respeitar:
 | # | Pendência | Descrição | Situação |
 |---|---|---|---|
 | 1 | Situação do cliente | `cliente` recebeu a coluna `ativo` (`BOOLEAN NOT NULL DEFAULT TRUE`), igual às demais entidades desativáveis. Clientes inativos não geram contatos automáticos. | Resolvida em 2026-11-01 |
-| 2 | Autenticação (login) | O roadmap prevê login no MVP, mas o modelo não possui credenciais de acesso. Definir se `funcionario` recebe colunas de acesso ou se será criada uma tabela de usuário (1:1 com funcionário), na etapa de API e segurança. | Em aberto |
+| 2 | Autenticação (login) | `funcionario` recebeu a coluna `senha_hash`; não há tabela de usuário. A senha é criada pelo próprio funcionário no primeiro acesso. | Resolvida em 2026-12-30 |
 | 3 | Cadastro de pet para cliente inativo | Permitido na versão atual, para não bloquear o atendimento (regra coberta por `PetServiceTest`). Revisar com o sistema em uso: definir se cliente inativo pode receber novos pets. | Em aberto |
 ---
 
@@ -529,3 +533,4 @@ Regras que o banco não impõe e que a aplicação deve respeitar:
 | 2026-11-01 | Tarefa | Entidade registrada; `funcionario_id`, `contato_id` e `cliente_id` opcionais (DER indicava `funcionario` e `contato` obrigatórios); `data` renomeado para `data_prevista`; acrescentado `concluida_em`; `status` restrito a lista (`pendente`, `concluida`, `cancelada`) | Tarefas independem de contato (uso futuro no planner), podem não ter responsável definido e nem sempre envolvem um cliente; distinguir o prazo do instante da conclusão; consultas dependem de valores padronizados de status |
 | 2026-11-01 | Dicionário consolidado | Seção 11 acrescentada: ordem de criação, tabela única de colunas, chaves estrangeiras, `CHECK`, `UNIQUE`, índices propostos, regras da aplicação, configuração de fuso horário e pendências | Reunir o modelo lógico como base do script SQL e registrar pontos identificados na revisão |
 | 2026-11-01 | Cliente | Acrescentado `ativo` (`BOOLEAN NOT NULL DEFAULT TRUE`); regra: clientes inativos não geram contatos automáticos | Cliente que deixou de ser atendido ou não deseja ser contatado continuaria elegível às regras de contato; desativar preserva o histórico |
+| 2026-12-30 | Funcionário | Acrescentado `senha_hash` (`VARCHAR(100)`, opcional), pela migração `V2__adicionar_senha_ao_funcionario.sql` | Permitir o login com o próprio cadastro de funcionário; opcional para não exigir senha de quem não acessa o sistema |

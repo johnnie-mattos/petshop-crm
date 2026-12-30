@@ -16,7 +16,7 @@ Funcionamento:
 
 - Na inicialização, o Flyway compara as migrações da pasta com as registradas em `flyway_schema_history` e executa, em ordem de versão, apenas as pendentes.
 - Cada migração é executada em uma transação: em caso de erro, nenhuma alteração é gravada e o backend não inicia.
-- Nome das migrações: `V<versão>__<descrição>.sql` (dois sublinhados). Ex.: `V2__adicionar_login.sql`.
+- Nome das migrações: `V<versão>__<descrição>.sql` (dois sublinhados). Ex.: `V2__adicionar_senha_ao_funcionario.sql`.
 - Migrações já aplicadas **não são editadas**: o Flyway detecta a alteração (checksum) e interrompe a inicialização. Mudanças no modelo são registradas primeiro no [Dicionário de Dados](../docs/dicionario-de-dados.md) e no [DER](../docs/der.md), e depois aplicadas em uma nova migração.
 - O Flyway exige um banco vazio na primeira execução. Um banco que já possui tabelas, sem `flyway_schema_history`, interrompe a inicialização.
 
@@ -65,7 +65,7 @@ Observações:
 |---|---|
 | `SHOW timezone;` | `America/Sao_Paulo` (após reconectar) |
 | `\dt` | 10 tabelas do modelo e `flyway_schema_history` |
-| `SELECT version, description, success FROM flyway_schema_history;` | Migração `1`, `criar tabelas`, `t` |
+| `SELECT version, description, success FROM flyway_schema_history;` | Migrações `1` (`criar tabelas`) e `2` (`adicionar senha ao funcionario`), ambas com `t` |
 | `\d <tabela>` | Colunas, padrões, índices e restrições da tabela |
 
 ## Convenção de nomes das restrições

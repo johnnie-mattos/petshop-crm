@@ -2,21 +2,20 @@
 
 ## MVP
 
-- [ ] Cadastro de clientes (e pets)
-- [ ] Registro de compras
-- [ ] Histórico de compras (com itens)
-- [ ] Tela de contatos
-- [ ] Login
-- [ ] Banco de dados
+- [x] Cadastro de clientes (e pets)
+- [x] Registro de compras
+- [x] Histórico de compras (com itens)
+- [x] Tela de contatos
+- [x] Login
+- [x] Banco de dados
   - [x] DER conceitual
   - [x] Dicionário de dados (modelo lógico) — ver [dicionario-de-dados.md](dicionario-de-dados.md)
-  - [ ] Script SQL de criação das tabelas
-- [ ] API
-- [ ] Frontend
+  - [x] Script SQL de criação das tabelas
+- [x] API
+- [x] Frontend
 
 ## Versão 2
 
 - [ ] Dashboard
 - [ ] Relatórios
-
-> A quebra de "Banco de dados" em subitens foi uma sugestão de refinamento: reflete melhor o estágio atual (DER e dicionário prontos, SQL ainda não iniciado) do que um único checkbox.
+- [ ] Planner (tarefas) e tela de funcionários
